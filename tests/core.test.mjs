@@ -980,10 +980,16 @@ test('bundled agent skill exists with valid frontmatter and package.json include
   assert.match(guideContent, /stitch_comic/);
 });
 
-test('dsh-nai5-studio registers typeset_comic tool and renders 5 styles while preserving PNG metadata', async () => {
+test('dsh-nai5-studio registers typeset_comic tool and renders 5 styles while preserving PNG metadata', async (t) => {
   const tools = createNovelAITools(new NovelAIClient());
   const typesetTool = tools.find(t => t.name === 'typeset_comic');
   assert.ok(typesetTool, 'Missing typeset_comic tool');
+
+  const pythonCmd = checkPythonPillow();
+  if (!pythonCmd) {
+    t.skip('Python 3 with Pillow is not installed in this environment');
+    return;
+  }
 
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-typeset-'));
   try {
@@ -1371,7 +1377,20 @@ test('image_helper.py prepare-ref --v5 preserves aspect ratios cleanly when Pill
   assert.equal(v5Json.height % 64, 0);
 });
 
-test('NovelAIClient V5 Native Precise Reference supports 16 refs, 0-5 strength, secondary=0, costume/outfit types, and rejects V5 inpaint', async () => {
+test('NovelAIClient V5 Native Precise Reference supports 16 refs, 0-5 strength, secondary=0, costume/outfit types, and rejects V5 inpaint', async (t) => {
+  // Pure-JS checks (always run even without Pillow)
+  assert.equal(resolvePreciseCaption('character_mainoutfit', false), 'character');
+  assert.equal(resolvePreciseCaption('character&style_anyoutfit', false), 'character&style');
+  assert.throws(() => resolvePreciseCaption('costume', false), /V5 models/);
+
+  const refCost = estimateLocalCost({ width: 832, height: 1216, steps: 28, preciseReferences: [{}, {}], vibeReferences: [{}] });
+  assert.equal(refCost, 12);
+
+  if (!checkPythonPillow()) {
+    t.skip('Python 3 with Pillow is not installed in this environment');
+    return;
+  }
+
   const client = new NovelAIClient();
   const refPng = makeMinimalPng([], 64, 64);
 
@@ -1440,11 +1459,7 @@ test('NovelAIClient V5 Native Precise Reference supports 16 refs, 0-5 strength, 
     /Precise Reference is not supported with V5 inpainting/
   );
 
-  // V4.5 Precise fallback & type mapping
-  assert.equal(resolvePreciseCaption('character_mainoutfit', false), 'character');
-  assert.equal(resolvePreciseCaption('character&style_anyoutfit', false), 'character&style');
-  assert.throws(() => resolvePreciseCaption('costume', false), /V5 models/);
-
+  // V4.5 Precise fallback & payload serialization
   const builtV45 = await client._buildGenerationPayload(
     sanitizeParams({
       model: 'nai-diffusion-4-5-full',
@@ -1458,9 +1473,6 @@ test('NovelAIClient V5 Native Precise Reference supports 16 refs, 0-5 strength, 
   assert.doesNotMatch(builtV45.fullPrompt, /<\/?(artist|style)>/i);
   assert.deepEqual(builtV45.payload.parameters.director_reference_strength_values, [0.86]);
   assert.deepEqual(builtV45.payload.parameters.director_reference_secondary_strength_values, [0.25]);
-
-  const refCost = estimateLocalCost({ width: 832, height: 1216, steps: 28, preciseReferences: [{}, {}], vibeReferences: [{}] });
-  assert.equal(refCost, 12);
 });
 
 test('tools.js 6-type preciseReferences enum & formatGenerationToolResult omit prompt echo', () => {

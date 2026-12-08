@@ -25,6 +25,11 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Build bundle artifacts
         run: npm run build
 
@@ -34,5 +39,11 @@ jobs:
       - name: Run syntax checks
         run: npm run check
 
-      - name: Run test suite
+      - name: Run test suite (without Pillow)
+        run: npm test
+
+      - name: Install Pillow for Python worker tests
+        run: python -m pip install --disable-pip-version-check Pillow
+
+      - name: Run full test suite (with Pillow)
         run: npm test
