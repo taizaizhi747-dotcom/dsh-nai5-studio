@@ -211,9 +211,10 @@ function GalleryView({
   // Compute virtualized natural-aspect masonry geometry
   const masonryLayout = React.useMemo(() => {
     if (galleryLayout !== 'masonry') return null;
+    const isNarrow = hostWidth <= 520;
     const minCardW = gridDensity === 'large' ? 235 : (gridDensity === 'compact' ? 142 : 184);
-    const gap = gridDensity === 'large' ? 16 : (gridDensity === 'compact' ? 10 : 13);
-    const cols = Math.max(2, Math.floor((hostWidth + gap) / (minCardW + gap)));
+    const gap = isNarrow ? 8 : (gridDensity === 'large' ? 16 : (gridDensity === 'compact' ? 10 : 13));
+    const cols = isNarrow ? 2 : Math.max(2, Math.floor((hostWidth + gap) / (minCardW + gap)));
     const colW = Math.max(110, (hostWidth - gap * (cols - 1)) / cols);
     const colHeights = new Array(cols).fill(0);
     const footerH = 36;
@@ -282,7 +283,7 @@ function GalleryView({
         }, expandChars ? '收起角色 ▴' : `展开全部 (${galleryMeta.characters.length}) ▾`)
       ),
       // Secondary Filter Row + Layout Mode Switch
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+      h('div', { className: 'nai5-gallery-filters-row', style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
         h('select', {
           className: 'nai5-select',
           style: { width: '140px', padding: '5px 8px', fontSize: '11.5px' },

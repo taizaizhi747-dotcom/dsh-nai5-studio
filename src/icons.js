@@ -211,7 +211,7 @@ const STUDIO_PARTICLES = [
   { kind: 'snow', left: '61%', delay: '8.2s', dur: '13s', size: 7 }
 ];
 
-function StudioBackdrop({ bgUrl, bgPos, bgGradient } = {}) {
+function StudioBackdrop({ bgUrl, bgPos, bgGradient, showPetals = false } = {}) {
   const resolvedBg = bgUrl ? `url("${bgUrl}")` : (bgGradient || '');
   const artStyle = (resolvedBg || bgPos)
     ? {
@@ -241,7 +241,7 @@ function StudioBackdrop({ bgUrl, bgPos, bgGradient } = {}) {
       h('path', { d: 'M72 136 Q212 96 414 68', fill: 'none', stroke: 'var(--fx-ice-soft)', strokeWidth: 1.1 }),
       h('path', { d: 'M140 138 Q276 112 418 96', fill: 'none', stroke: 'var(--fx-crimson-soft)', strokeWidth: 0.9, opacity: 0.7 })
     ),
-    h('div', { className: 'nai5-sakura-layer' },
+    showPetals && h('div', { className: 'nai5-sakura-layer' },
       STUDIO_PARTICLES.map((p, i) =>
         h('div', {
           key: i,
@@ -257,6 +257,12 @@ function detectHostIsLight() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false;
   const html = document.documentElement;
   const body = document.body;
+  if (body && body.hasAttribute('data-ds-dark-theme')) {
+    return false;
+  }
+  if (html && html.hasAttribute('data-ds-theme-source') && body) {
+    return !body.hasAttribute('data-ds-dark-theme');
+  }
   if (html) {
     const dt = (html.getAttribute('data-theme') || html.getAttribute('data-color-mode') || '').toLowerCase();
     if (dt.includes('light')) return true;
@@ -269,11 +275,14 @@ function detectHostIsLight() {
     if (body.classList.contains('dark')) return false;
     try {
       const bg = window.getComputedStyle(body).backgroundColor;
-      const m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+      const m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
       if (m) {
-        const lum = (Number(m[1]) * 299 + Number(m[2]) * 587 + Number(m[3]) * 114) / 1000;
-        if (lum > 170) return true;
-        if (lum < 85) return false;
+        const alpha = m[4] === undefined ? 1 : Number(m[4]);
+        if (alpha > 0.05) {
+          const lum = (Number(m[1]) * 299 + Number(m[2]) * 587 + Number(m[3]) * 114) / 1000;
+          if (lum > 170) return true;
+          if (lum < 85) return false;
+        }
       }
     } catch {}
   }

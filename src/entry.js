@@ -27,11 +27,12 @@ function GlobalFloatingHost({ CSS_STYLES }) {
   }, [instanceId]);
 
   if (!isPrimary) return null;
-  return renderPortal(h(NovelAiFloatingStudio, { CSS_STYLES }));
+  return renderPortal(h(React.Fragment, null, h(StudioHostBackdrop), h(NovelAiFloatingStudio, { CSS_STYLES })));
 }
 
 function NovelAiSidebarBody({ CSS_STYLES }) {
   const isLight = detectHostIsLight();
+  const hostState = useStudioHostState();
   return h('div', {
     className: `nai5-sidebar-launchpad ${isLight ? 'nai5-theme-light' : 'nai5-theme-dark'}`,
     style: {
@@ -73,7 +74,13 @@ function NovelAiSidebarBody({ CSS_STYLES }) {
           className: 'nai5-btn',
           style: { padding: '8px', justifyContent: 'center' },
           onClick: () => studioBus.emit({ type: 'CENTER' })
-        }, h(Icon, { name: 'maximize', size: 13 }), '居中重置悬浮窗位置')
+        }, h(Icon, { name: 'maximize', size: 13 }), '居中重置悬浮窗位置'),
+        h('button', {
+          type: 'button',
+          className: `nai5-btn ${hostState.enabled ? 'primary' : ''}`,
+          style: { padding: '8px', justifyContent: 'center' },
+          onClick: () => studioHostTheme.update({ enabled: !hostState.enabled })
+        }, h(Icon, { name: 'layers', size: 13 }), hostState.enabled ? 'DSH 全局界面改造：已开启' : 'DSH 全局界面改造：已关闭')
       )
     )
   );
@@ -102,6 +109,11 @@ return {
       if (typeof ctx.inject === 'function') {
         ctx.inject(['slots'], (uiCtx) => {
           try {
+            const cleanupBrandSlots = studioHostTheme.bindSlots(uiCtx.slots);
+            if (typeof uiCtx.effect === 'function') {
+              uiCtx.effect(() => cleanupBrandSlots, 'nai5:studio-brand-slots');
+            }
+
             uiCtx.slots.inject('shell.overlay', () => uiCtx.slots.register({
               name: 'shell.overlay',
               id: 'nai5-floating-studio-host',
@@ -113,10 +125,40 @@ return {
               id: 'nai5-composer-dock',
               order: 5
             }, (slotProps) => h(InvisibleFloatingMount, { ...slotProps, CSS_STYLES })));
+
+            const additiveSlots = [
+              ['sidebar.footer.action', { name: 'sidebar.footer.action', id: 'nai5-sidebar-footer-dock', order: 10 }, StudioSidebarFooterDock],
+              ['conversation.hero.frame', { name: 'conversation.hero.frame', id: 'nai5-studio-hero-frame' }, StudioHeroFrame],
+              ['conversation.session.header.actions', { name: 'conversation.session.header.actions', id: 'nai5-header-command-capsule', order: 40 }, StudioHeaderCommandCapsule],
+              ['settings.general.item', { name: 'settings.general.item', id: 'nai5-studio-host-theme', order: 12 }, StudioHostThemeSettingsCard]
+            ];
+
+            for (const [slotName, spec, Comp] of additiveSlots) {
+              try {
+                uiCtx.slots.inject(slotName, () => uiCtx.slots.register(spec, (slotProps) => h(Comp, slotProps)));
+              } catch (slotErr) {
+                console.warn(`[NAI5] ${slotName} mount skipped:`, slotErr);
+              }
+            }
           } catch (e) {
             console.warn('[NAI5] slots mount error:', e);
           }
         });
+
+        try {
+          ctx.inject(['theme'], (themeCtx) => {
+            try {
+              const cleanup = studioHostTheme.bindThemeService(themeCtx?.theme, themeCtx);
+              if (typeof themeCtx.effect === 'function') {
+                themeCtx.effect(() => cleanup, 'nai5:studio-host-theme');
+              }
+            } catch (e) {
+              console.warn('[NAI5] host theme mount error:', e);
+            }
+          });
+        } catch (e) {
+          warnSilent('entry.bindThemeService', e);
+        }
 
         ctx.inject(['sidebarRightTabs', 'slots'], (uiCtx) => {
           try {

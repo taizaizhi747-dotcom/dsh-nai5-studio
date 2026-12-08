@@ -11,6 +11,7 @@ import argparse
 import base64
 import io
 import json
+import math
 import os
 import sys
 from PIL import Image, ImageDraw
@@ -137,6 +138,24 @@ def cmd_rect_mask(args):
     }))
 
 
+def _v5_reference_size(width: int, height: int):
+    src_aspect = width / max(1, height)
+    best_size = (1024, 1024)
+    best_distance = abs(math.log(src_aspect))
+    target_area = 1024 * 1024
+
+    for long_side in range(1088, 4096 + 1, 64):
+        short_side = ((target_area // long_side) // 64) * 64
+        if short_side < 64:
+            continue
+        candidate = (long_side, short_side) if width >= height else (short_side, long_side)
+        distance = abs(math.log(src_aspect) - math.log(candidate[0] / candidate[1]))
+        if distance < best_distance:
+            best_distance = distance
+            best_size = candidate
+    return best_size
+
+
 def cmd_prepare_ref(args):
     img, _ = _load_image_from_args(args)
     src_w, src_h = img.size
@@ -150,11 +169,14 @@ def cmd_prepare_ref(args):
     elif img.mode != "RGB":
         img = img.convert("RGB")
 
-    src_aspect = src_w / max(1, src_h)
-    target_w, target_h = min(
-        DIRECTOR_REFERENCE_SIZES,
-        key=lambda sz: abs((sz[0] / sz[1]) - src_aspect),
-    )
+    if getattr(args, "v5", False):
+        target_w, target_h = _v5_reference_size(src_w, src_h)
+    else:
+        src_aspect = src_w / max(1, src_h)
+        target_w, target_h = min(
+            DIRECTOR_REFERENCE_SIZES,
+            key=lambda sz: abs((sz[0] / sz[1]) - src_aspect),
+        )
 
     scale = min(target_w / src_w, target_h / src_h)
     fit_w = max(1, int(round(src_w * scale)))
@@ -237,6 +259,7 @@ def main():
 
     p_prep_ref = sub.add_parser("prepare-ref")
     p_prep_ref.add_argument("--input", default="")
+    p_prep_ref.add_argument("--v5", action="store_true")
     p_prep_ref.set_defaults(func=cmd_prepare_ref)
 
     args = parser.parse_args()

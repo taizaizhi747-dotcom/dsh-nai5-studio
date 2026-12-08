@@ -26,6 +26,7 @@ const MODULE_ORDER = [
   'utils.js',
   'presets.js',
   'icons.js',
+  'host_theme.js',
   'bridge.js',
   'hooks.js',
   'components.js',
@@ -80,9 +81,15 @@ function buildClientBundle() {
     .replace(/`/g, '\\`')
     .replace(/\$\{/g, '\\${');
 
+  const hostCssRaw = fs.readFileSync(path.join(SRC_DIR, 'host_theme.css'), 'utf8').replace(/\r\n/g, '\n').trim();
+  const hostCssEscaped = hostCssRaw
+    .replace(/\\/g, '\\\\')
+    .replace(/`/g, '\\`')
+    .replace(/\$\{/g, '\\${');
+
   const parts = [
     CLIENT_HEADER.trimEnd(),
-    `\n    const CSS_STYLES = \`${cssEscaped}\`;\n`
+    `\n    const CSS_STYLES = \`${cssEscaped}\`;\n    const HOST_THEME_CSS = \`${hostCssEscaped}\`;\n`
   ];
 
   for (const modName of MODULE_ORDER) {
@@ -119,12 +126,15 @@ function buildCordisPatch() {
       name: 'dsh-nai5-studio'
       config:
         endpoint: 'https://image.novelai.net'
+        hostTheme:
+          enabled: false
+          replaceBrand: false
     - id: preset-nai5
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: nai5
         name: NAI5 Studio
-        description: NovelAI Diffusion V5 原生直连生图与悬浮工坊：多账号管理、22 角色 2D 站位画布、自适应瀑布流画廊、可选外置画风预设与词库检索、分格漫画拼版。
+        description: NovelAI Diffusion V5 原生直连生图与悬浮工坊：多账号管理、22 角色 2D 站位画布、V5 原生 16 图精准参考、单行本分镜拼版与锁格自动嵌字、低水位上下文压缩、可选词库预设检索与可选 DSH 液态玻璃全局皮肤。
         order: 5
         plugins:
           # ── Persona (sourced from ./persona.md) ──────────────────────
@@ -159,8 +169,43 @@ function buildCordisPatch() {
             config:
               fetch: true
               searchTimeoutMs: 60000
-          - id: present
-            name: '@deepseek-ai/dsh-tool-present'
+
+          # ── Low-Watermark Drawing Compaction & Output Pruning ───────
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 2400
+                  headChars: 1200
+                  tailChars: 400
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+                config:
+                  auto: false
+                  thresholdRatio: 0.5
+                  headroomTokens: 16384
+                  maxTokens: 16384
+                  retainTokens: 10000
+                  compactionRetries: 1
+                  maxOverflowRetries: 1
+              - id: nai5-compaction
+                name: 'dsh-nai5-studio/compaction'
+                config:
+                  maxThresholdTokens: 56000
+                  fallbackThresholdRatio: 0.55
+                  headroomTokens: 16384
+                  retainTokens: 10000
+                  maxSummaryTokens: 16384
+                  compactionRetries: 1
+                  maxOverflowRetries: 1
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
 
           # ── NovelAI Diffusion V5 Direct Engine ───────────────────────
           - id: tool-novelai

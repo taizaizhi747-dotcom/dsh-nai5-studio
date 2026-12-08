@@ -29,137 +29,224 @@ function LightboxOverlay({
   onSendToImg2Img,
   onSendToInpaint,
   copyFullParams,
+  copyToClipboard,
   copyImageToClipboard,
   handleRevealInExplorer,
-  handleDeleteImage
+  handleDeleteImage,
+  isMobileViewport = false
 }) {
+  const touchStartRef = useRef(null);
+  const ctxMenuRef = useRef(null);
+  const toolsAnchorRef = useRef(null);
+  const [ctxMenu, setCtxMenu] = useState(null);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+
+  const imgPath = activeItem ? (activeItem.source_path || activeItem.filePath || '') : '';
+
+  useEffect(() => {
+    setCtxMenu(null);
+    setToolsMenuOpen(false);
+  }, [imgPath]);
+
+  useEffect(() => {
+    if (!ctxMenu && !toolsMenuOpen) return undefined;
+    const onDown = (e) => {
+      if (ctxMenuRef.current && ctxMenuRef.current.contains(e.target)) return;
+      if (toolsAnchorRef.current && toolsAnchorRef.current.contains(e.target)) return;
+      setCtxMenu(null);
+      setToolsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [ctxMenu, toolsMenuOpen]);
+
+  useEffect(() => {
+    if (!activeItem) return undefined;
+    const onCaptureKeyDown = (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'Escape' && (ctxMenu || toolsMenuOpen)) {
+        e.preventDefault();
+        e.stopPropagation();
+        setCtxMenu(null);
+        setToolsMenuOpen(false);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) {
+        const sel = typeof window !== 'undefined' && window.getSelection ? String(window.getSelection() || '') : '';
+        if (!sel && imgPath && copyImageToClipboard) {
+          e.preventDefault();
+          copyImageToClipboard(imgPath);
+        }
+      }
+    };
+    window.addEventListener('keydown', onCaptureKeyDown, true);
+    return () => window.removeEventListener('keydown', onCaptureKeyDown, true);
+  }, [activeItem, ctxMenu, toolsMenuOpen, imgPath, copyImageToClipboard]);
+
   if (!activeItem) return null;
-  const imgPath = activeItem.source_path || activeItem.filePath || '';
+
+  const clampContextCoords = (rawX, rawY) => {
+    const menuW = 248;
+    const menuH = 440;
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+    return {
+      x: Math.max(12, Math.min(vw - menuW - 12, rawX)),
+      y: Math.max(46, Math.min(vh - menuH - 12, rawY))
+    };
+  };
+
+  const openContextMenu = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setToolsMenuOpen(false);
+    setCtxMenu(clampContextCoords(e.clientX, e.clientY));
+  };
+
+  const runCtxAction = (fn) => {
+    setCtxMenu(null);
+    setToolsMenuOpen(false);
+    if (typeof fn === 'function') fn();
+  };
+
+  const copyTextSafe = (val, label) => {
+    if (copyToClipboard) {
+      copyToClipboard(val, label);
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard && val !== undefined && val !== null) {
+      navigator.clipboard.writeText(String(val));
+    }
+  };
+
+  const isPortrait = (Number(activeItem.width) || 832) <= (Number(activeItem.height) || 1216);
 
   return h('div', {
     ref: lightboxRef,
-    className: 'nai5-lightbox-overlay nai5-theme-dark',
+    className: `nai5-lightbox-overlay nai5-theme-dark ${isMobileViewport ? 'is-mobile' : ''}`,
     tabIndex: -1,
-    onClick: (e) => { if (e.target === e.currentTarget) closeLightbox(); }
+    onClick: (e) => {
+      if (e.target === e.currentTarget) {
+        if (ctxMenu || toolsMenuOpen) {
+          setCtxMenu(null);
+          setToolsMenuOpen(false);
+        } else {
+          closeLightbox();
+        }
+      }
+    }
   },
+    // Floating Detached Top Liquid Glass Islands
     h('div', {
-      style: {
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '10px 18px',
-        background: 'rgba(8, 15, 23, 0.94)',
-        borderBottom: '1px solid rgba(214, 182, 124, 0.20)'
-      },
+      className: 'nai5-lightbox-topbar',
       onClick: e => e.stopPropagation()
     },
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-        previewIndex !== null && h('span', {
-          style: {
-            fontSize: '11px',
-            fontWeight: 600,
-            color: '#F3D299',
-            background: 'rgba(200, 35, 55, 0.24)',
-            border: '1px solid rgba(214, 182, 124, 0.45)',
-            padding: '2px 9px',
-            borderRadius: '999px'
-          }
-        }, `${previewIndex + 1} / ${displayedRecords.length}`),
-        h('strong', { style: { fontSize: '13.5px', color: '#ffffff' } }, activeItem.character || 'NovelAI 图像'),
-        h('span', { style: { fontSize: '11.5px', color: '#cbd5e1', fontFamily: 'monospace' } },
-          `${activeItem.width || 832} × ${activeItem.height || 1216} · ${activeItem.steps || 28} steps · CFG ${activeItem.cfg || 5.5}`
-        )
+      h('div', { className: 'nai5-lb-island nai5-lb-identity' },
+        previewIndex !== null && h('span', { className: 'nai5-lb-counter' }, `${previewIndex + 1} / ${displayedRecords.length}`),
+        h('strong', { className: 'nai5-lb-title' }, activeItem.character || 'NovelAI 图像'),
+        h('span', { className: 'nai5-lb-specs nai5-mobile-hide' },
+          `${activeItem.width || 832}×${activeItem.height || 1216} · ${activeItem.steps || 28}s · CFG ${activeItem.cfg || 5.5}`
+        ),
+        activeItem.seed !== undefined && activeItem.seed !== null && h('button', {
+          type: 'button',
+          className: 'nai5-lb-seed-chip nai5-mobile-hide',
+          title: '点击复制 Seed',
+          onClick: () => copyTextSafe(String(activeItem.seed || ''), `Seed: ${activeItem.seed}`)
+        }, `#${activeItem.seed}`)
       ),
-      h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
+      h('div', { className: 'nai5-lb-island nai5-lb-controls' },
         h('button', {
           type: 'button',
-          className: 'nai5-btn xs',
-          title: '缩小画面',
+          className: 'nai5-lb-icon-btn',
+          title: '缩小画面 (-)',
           onClick: () => setZoomScale(z => Math.max(0.15, Number((z * 0.8).toFixed(2))))
-        }, '−'),
-        h('span', {
-          style: {
-            fontSize: '11.5px',
-            fontWeight: 600,
-            color: '#f8fafc',
-            minWidth: '52px',
-            textAlign: 'center',
-            cursor: 'pointer',
-            padding: '3px 6px',
-            borderRadius: '6px',
-            background: 'rgba(255,255,255,0.08)',
-            border: '1px solid rgba(255,255,255,0.16)'
-          },
-          title: '点击重置为 100% 视图',
+        }, h(Icon, { name: 'minus', size: 13 })),
+        h('button', {
+          type: 'button',
+          className: 'nai5-lb-zoom-readout',
+          title: '点击重置为适应窗口 (100% · 快捷键 0)',
           onClick: resetZoom
         }, `${Math.round(zoomScale * 100)}%`),
         h('button', {
           type: 'button',
-          className: 'nai5-btn xs',
-          title: '放大画面',
+          className: 'nai5-lb-icon-btn',
+          title: '放大画面 (+)',
           onClick: () => setZoomScale(z => Math.min(8, Number((z * 1.25).toFixed(2))))
-        }, '+'),
+        }, h(Icon, { name: 'plus', size: 13 })),
+        h('span', { className: 'nai5-lb-divider' }),
         h('button', {
           type: 'button',
-          className: 'nai5-btn xs',
-          title: '重置缩放与平移 (1:1)',
-          onClick: resetZoom
-        }, '适应窗口'),
-        h('button', {
-          type: 'button',
-          className: 'nai5-btn xs',
-          title: '切换浏览器全屏 (F)',
+          className: 'nai5-lb-icon-btn nai5-mobile-hide',
+          title: isFullscreen ? '退出全屏 (F)' : '沉浸全屏 (F)',
           onClick: toggleFullscreen
-        }, h(Icon, { name: 'maximize', size: 12 }), isFullscreen ? '退出全屏' : '全屏'),
+        }, h(Icon, { name: isFullscreen ? 'minimize' : 'maximize', size: 13 })),
         h('button', {
           type: 'button',
-          className: `nai5-btn xs ${showInspector ? 'primary' : ''}`,
+          className: `nai5-lb-icon-btn ${showInspector ? 'is-active' : ''}`,
+          title: isMobileViewport ? '查看参数详情' : '切换参数元数据面板 (I)',
           onClick: () => setShowInspector(s => !s)
-        },
-          h(Icon, { name: 'info', size: 12 }), '参数详情 (I)'
-        ),
+        }, h(Icon, { name: 'info', size: 13 })),
         h('button', {
           type: 'button',
-          className: 'nai5-btn danger xs',
+          className: 'nai5-lb-icon-btn is-danger',
+          title: '关闭暗房预览 (Esc)',
           onClick: closeLightbox
-        },
-          h(Icon, { name: 'close', size: 13 }), '关闭 (Esc)'
-        )
+        }, h(Icon, { name: 'close', size: 14 }))
       )
     ),
 
+    // Full-Viewport Darkroom Cinema Canvas
     h('div', {
-      style: {
-        flex: 1,
-        position: 'relative',
-        overflow: 'hidden',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        cursor: isPanning ? 'grabbing' : 'grab'
+      className: 'nai5-lightbox-canvas',
+      style: { cursor: isPanning ? 'grabbing' : 'grab' },
+      onWheel: (e) => {
+        if (ctxMenu) setCtxMenu(null);
+        handleWheel(e);
       },
-      onWheel: handleWheel,
-      onMouseDown: handleMouseDown,
-      onClick: e => e.stopPropagation()
+      onMouseDown: (e) => {
+        if (e.button === 2) return;
+        handleMouseDown(e);
+      },
+      onContextMenu: openContextMenu,
+      onTouchStart: (e) => {
+        if (e.touches && e.touches.length === 1 && zoomScale <= 1.05) {
+          touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        } else {
+          touchStartRef.current = null;
+        }
+      },
+      onTouchEnd: (e) => {
+        const start = touchStartRef.current;
+        touchStartRef.current = null;
+        if (!start || !e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - start.x;
+        const dy = e.changedTouches[0].clientY - start.y;
+        if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4 && previewIndex !== null && displayedRecords.length > 1) {
+          if (dx < 0) handleNext();
+          else handlePrev();
+        }
+      },
+      onClick: (e) => {
+        e.stopPropagation();
+        if (ctxMenu || toolsMenuOpen) {
+          setCtxMenu(null);
+          setToolsMenuOpen(false);
+        }
+      }
     },
       previewIndex !== null && displayedRecords.length > 1 && h('button', {
         type: 'button',
         className: 'nai5-lightbox-nav-arrow prev',
         title: '上一张 (←)',
         onClick: (e) => { e.stopPropagation(); handlePrev(); }
-      }, h(Icon, { name: 'chevronLeft', size: 22 })),
+      }, h(Icon, { name: 'chevronLeft', size: 20 })),
 
       h('div', {
+        className: 'nai5-lb-stage-frame',
         style: {
-          position: 'relative',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
           aspectRatio: `${activeItem.width || 832} / ${activeItem.height || 1216}`,
-          height: (Number(activeItem.width) || 832) > (Number(activeItem.height) || 1216) ? 'auto' : 'min(82vh, 1180px)',
-          width: (Number(activeItem.width) || 832) > (Number(activeItem.height) || 1216) ? 'min(82vw, 1360px)' : 'auto',
-          maxHeight: '82vh',
-          maxWidth: '84vw',
+          height: isPortrait ? 'min(84vh, 1220px)' : 'auto',
+          width: isPortrait ? 'auto' : 'min(86vw, 1440px)',
+          maxHeight: '84vh',
+          maxWidth: '86vw',
           transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomScale})`,
           transition: isPanning ? 'none' : 'transform 0.05s ease-out'
         }
@@ -167,57 +254,28 @@ function LightboxOverlay({
         h('img', {
           key: 'thumb_' + imgPath,
           src: getImageUrl(imgPath, true),
+          className: 'nai5-lb-img-thumb',
           style: {
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain',
-            borderRadius: '8px',
-            boxShadow: '0 24px 64px rgba(0,0,0,0.85)',
             filter: fullLoaded ? 'none' : 'blur(1.5px)',
-            opacity: fullLoaded ? 0 : 1,
-            transition: 'opacity 0.22s ease-out',
-            display: 'block'
+            opacity: fullLoaded ? 0 : 1
           },
           draggable: false
         }),
         h('img', {
           key: 'full_' + imgPath,
           src: getImageUrl(imgPath, false),
+          className: 'nai5-lb-img-full',
           style: {
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain',
-            borderRadius: '8px',
-            boxShadow: fullLoaded ? '0 24px 64px rgba(0,0,0,0.85)' : 'none',
-            opacity: fullLoaded ? 1 : 0,
-            transition: 'opacity 0.2s ease-out',
-            display: 'block'
+            boxShadow: fullLoaded ? '0 28px 72px rgba(0, 0, 0, 0.86)' : 'none',
+            opacity: fullLoaded ? 1 : 0
           },
           draggable: false,
           decoding: 'async',
           onLoad: () => setFullLoaded(true),
           onDoubleClick: () => (zoomScale > 1.1 ? resetZoom() : setZoomScale(2.0))
         }),
-        !fullLoaded && h('div', {
-          style: {
-            position: 'absolute',
-            bottom: '12px',
-            right: '12px',
-            padding: '3px 8px',
-            borderRadius: '6px',
-            background: 'rgba(0,0,0,0.65)',
-            border: '1px solid rgba(255,255,255,0.15)',
-            color: 'var(--fx-text-primary)',
-            fontSize: '10.5px',
-            pointerEvents: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '5px'
-          }
-        },
-          h(Icon, { name: 'sparkles', size: 10, style: { color: 'var(--fx-crimson-soft)' } }),
+        !fullLoaded && h('div', { className: 'nai5-lb-loading-badge' },
+          h(Icon, { name: 'sparkles', size: 11, style: { color: 'var(--fx-crimson-soft)' } }),
           '高清原图载入中...'
         )
       ),
@@ -227,130 +285,301 @@ function LightboxOverlay({
         className: 'nai5-lightbox-nav-arrow next',
         title: '下一张 (→)',
         onClick: (e) => { e.stopPropagation(); handleNext(); }
-      }, h(Icon, { name: 'chevronRight', size: 22 })),
+      }, h(Icon, { name: 'chevronRight', size: 20 })),
 
+      // Floating Liquid Glass Metadata Inspector Card
       showInspector && h('div', {
-        style: {
-          position: 'absolute',
-          top: 0,
-          right: 0,
-          bottom: 0,
-          width: '360px',
-          background: 'rgba(9, 17, 26, 0.96)',
-          borderLeft: '1px solid rgba(214, 182, 124, 0.20)',
-          padding: '16px',
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px',
-          zIndex: 20,
-          color: '#EFF5FA'
-        },
+        className: 'nai5-lightbox-inspector',
         onClick: e => e.stopPropagation()
       },
-        h('strong', { style: { fontSize: '13px', color: '#F3D299' } }, '完整画面生成元数据'),
-        h('div', { style: { fontSize: '11px', color: '#BAC9D8', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' } },
-          h('span', null, `尺寸: ${activeItem.width || 832}×${activeItem.height || 1216}`),
-          h('span', null, `步数: ${activeItem.steps || 28}`),
-          h('span', null, `CFG: ${activeItem.cfg || 5.5}`),
-          h('span', null, `Seed: ${activeItem.seed}`),
-          h('span', null, `采样: ${activeItem.sampler || 'k_euler_ancestral'}`),
-          h('span', null, `分框: ${(activeItem.characterPrompts || []).length} 个`)
+        h('div', { className: 'nai5-lb-insp-head' },
+          h('strong', null, '画面生成元数据'),
+          h('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px' } },
+            h('button', {
+              type: 'button',
+              className: 'nai5-btn xs',
+              onClick: () => copyFullParams(activeItem)
+            }, h(Icon, { name: 'code', size: 11 }), '复制 JSON'),
+            h('button', {
+              type: 'button',
+              className: 'nai5-btn xs',
+              onClick: () => setShowInspector(false)
+            }, h(Icon, { name: 'close', size: 12 }))
+          )
         ),
-        h('div', { className: 'nai5-card', style: { padding: '8px', background: 'rgba(13, 24, 36, 0.86)', borderColor: 'rgba(214, 182, 124, 0.16)' } },
-          h('span', { style: { fontSize: '10.5px', color: '#E86A7D', fontWeight: 600 } }, '正向提示词'),
-          h('div', { style: { fontSize: '11px', fontFamily: 'monospace', color: '#EFF5FA', maxHeight: '140px', overflowY: 'auto' } }, activeItem.prompt)
+        h('div', { className: 'nai5-lb-meta-grid' },
+          h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, '尺寸'), h('strong', null, `${activeItem.width || 832}×${activeItem.height || 1216}`)),
+          h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, '步数'), h('strong', null, String(activeItem.steps || 28))),
+          h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, 'CFG'), h('strong', null, String(activeItem.cfg || 5.5))),
+          h('div', {
+            className: 'nai5-lb-meta-cell is-clickable',
+            title: '点击复制 Seed',
+            onClick: () => copyTextSafe(String(activeItem.seed || ''), `Seed: ${activeItem.seed}`)
+          }, h('span', null, 'Seed'), h('strong', { style: { color: '#f3d299' } }, `#${activeItem.seed}`)),
+          h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, '采样器'), h('strong', null, activeItem.sampler || 'k_euler_ancestral')),
+          h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, '多角色框'), h('strong', null, `${(activeItem.characterPrompts || []).length} 个`))
         ),
-        activeItem.uc && h('div', { className: 'nai5-card', style: { padding: '8px', background: 'rgba(13, 24, 36, 0.86)', borderColor: 'rgba(214, 182, 124, 0.16)' } },
-          h('span', { style: { fontSize: '10.5px', color: '#6CC7FF', fontWeight: 600 } }, '负向排他词 (UC)'),
-          h('div', { style: { fontSize: '11px', fontFamily: 'monospace', color: '#CBD5E1', maxHeight: '90px', overflowY: 'auto' } }, activeItem.uc)
+        h('div', { className: 'nai5-lb-insp-section' },
+          h('div', { className: 'nai5-lb-insp-sec-head' },
+            h('span', { style: { color: '#e86a7d' } }, '正向提示词'),
+            h('button', {
+              type: 'button',
+              className: 'nai5-btn xs',
+              onClick: () => copyTextSafe(activeItem.prompt || '', '正向提示词')
+            }, h(Icon, { name: 'copy', size: 10 }), '复制')
+          ),
+          h('div', { className: 'nai5-lb-insp-code' }, activeItem.prompt || '（无）')
         ),
-        activeItem.stylePrompt && h('div', { className: 'nai5-card', style: { padding: '8px', background: 'rgba(13, 24, 36, 0.86)', borderColor: 'rgba(214, 182, 124, 0.16)' } },
-          h('span', { style: { fontSize: '10.5px', color: '#F3D299', fontWeight: 600 } }, '画师风格串'),
-          h('div', { style: { fontSize: '11px', fontFamily: 'monospace', color: '#CBD5E1', maxHeight: '90px', overflowY: 'auto' } }, activeItem.stylePrompt)
+        activeItem.uc && h('div', { className: 'nai5-lb-insp-section' },
+          h('div', { className: 'nai5-lb-insp-sec-head' },
+            h('span', { style: { color: '#6cc7ff' } }, '负向排他词 (UC)'),
+            h('button', {
+              type: 'button',
+              className: 'nai5-btn xs',
+              onClick: () => copyTextSafe(activeItem.uc, '负向排他词')
+            }, h(Icon, { name: 'copy', size: 10 }), '复制')
+          ),
+          h('div', { className: 'nai5-lb-insp-code' }, activeItem.uc)
+        ),
+        activeItem.stylePrompt && h('div', { className: 'nai5-lb-insp-section' },
+          h('div', { className: 'nai5-lb-insp-sec-head' },
+            h('span', { style: { color: '#f3d299' } }, '画师风格串'),
+            h('button', {
+              type: 'button',
+              className: 'nai5-btn xs',
+              onClick: () => copyTextSafe(activeItem.stylePrompt, '画师风格串')
+            }, h(Icon, { name: 'copy', size: 10 }), '复制')
+          ),
+          h('div', { className: 'nai5-lb-insp-code' }, activeItem.stylePrompt)
         )
       )
     ),
 
+    // Floating Centered Liquid Glass Command Dock
     h('div', {
-      style: {
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '10px 18px',
-        background: 'rgba(8, 15, 23, 0.94)',
-        borderTop: '1px solid rgba(214, 182, 124, 0.20)'
-      },
+      className: 'nai5-lightbox-bottombar',
       onClick: e => e.stopPropagation()
     },
-      h('span', { style: { fontSize: '11.5px', color: '#BAC9D8' } }, '滚轮无级缩放 · 按住左键平移 · 双击放大 · 键盘 ← / → 切换图像'),
-      h('div', {
-        style: {
-          display: 'flex',
-          gap: '7px',
-          flexWrap: 'nowrap',
-          overflowX: 'auto',
-          alignItems: 'center',
-          maxWidth: '78%'
-        }
-      },
-        h('span', {
-          className: 'nai5-btn',
-          style: { cursor: 'grab' },
-          draggable: true,
-          onDragStart: (e) => handleDragStart(e, activeItem)
-        }, h(Icon, { name: 'external', size: 12 }), '拖入 QQ / 微信'),
-        h('button', { type: 'button', className: 'nai5-btn primary', onClick: () => sendToChatComposer(activeItem) },
-          '💬 送入对话继续演进'
+      h('div', { className: 'nai5-lb-dock' },
+        h('div', { className: 'nai5-lb-dock-group' },
+          h('button', {
+            type: 'button',
+            className: 'nai5-btn primary xs',
+            title: '将此图配方与底模送入 DSH 对话继续演进',
+            onClick: () => sendToChatComposer(activeItem)
+          }, '💬 送入对话'),
+          h('button', {
+            type: 'button',
+            className: 'nai5-btn xs',
+            title: '复制原图到剪贴板 (Ctrl+C / 右键菜单)',
+            onClick: () => copyImageToClipboard(imgPath)
+          }, h(Icon, { name: 'copy', size: 12 }), '复制图片'),
+          h('span', {
+            className: 'nai5-btn xs nai5-mobile-hide',
+            style: { cursor: 'grab' },
+            title: '按住可直接拖出原图',
+            draggable: true,
+            onDragStart: (e) => handleDragStart(e, activeItem)
+          }, h(Icon, { name: 'external', size: 12 }), '拖出')
         ),
-        onToggleFavorite && h('button', {
-          type: 'button',
-          className: `nai5-btn ${activeItem.isFavorite ? 'primary' : ''}`,
-          onClick: () => onToggleFavorite(imgPath)
-        }, activeItem.isFavorite ? '★ 已收藏' : '☆ 收藏'),
-        onSetAsBackdrop && h('button', {
-          type: 'button',
-          className: 'nai5-btn',
-          onClick: () => onSetAsBackdrop(activeItem)
-        }, h(Icon, { name: 'image', size: 12 }), '设为画卷'),
-        onUpscale && h('button', {
-          type: 'button',
-          className: 'nai5-btn',
-          onClick: () => onUpscale(activeItem, 2)
-        }, '2× 超分'),
-        onDirector && h('button', {
-          type: 'button',
-          className: 'nai5-btn',
-          onClick: () => onDirector(activeItem, { tool: 'bg-removal', defry: 0 })
-        }, '一键去背景'),
-        onSendToImg2Img && h('button', {
-          type: 'button',
-          className: 'nai5-btn',
-          onClick: () => onSendToImg2Img(activeItem)
-        }, '送入图生图'),
-        onSendToInpaint && h('button', {
-          type: 'button',
-          className: 'nai5-btn',
-          onClick: () => onSendToInpaint(activeItem)
-        }, '局部重绘'),
-        h('button', { type: 'button', className: 'nai5-btn', onClick: () => handleForkToWorkbench(activeItem) },
-          h(Icon, { name: 'zap', size: 12 }), '接管至工作台 (Fork)'
+        h('span', { className: 'nai5-lb-divider' }),
+        h('div', { className: 'nai5-lb-dock-group' },
+          h('button', {
+            type: 'button',
+            className: 'nai5-btn xs',
+            title: '接管完整提示词与参数至工作台',
+            onClick: () => handleForkToWorkbench(activeItem)
+          }, h(Icon, { name: 'zap', size: 11 }), '回灌'),
+          onSendToImg2Img && h('button', {
+            type: 'button',
+            className: 'nai5-btn xs',
+            onClick: () => onSendToImg2Img(activeItem)
+          }, '图生图'),
+          onSendToInpaint && h('button', {
+            type: 'button',
+            className: 'nai5-btn xs',
+            onClick: () => onSendToInpaint(activeItem)
+          }, '重绘'),
+          h('div', { ref: toolsAnchorRef, className: 'nai5-lb-pop-anchor' },
+            h('button', {
+              type: 'button',
+              className: `nai5-btn xs ${toolsMenuOpen ? 'primary' : ''}`,
+              onClick: () => {
+                setCtxMenu(null);
+                setToolsMenuOpen(v => !v);
+              }
+            }, '✨ 处理 ▾'),
+            toolsMenuOpen && h('div', { className: 'nai5-lb-popover' },
+              onUpscale && h('button', {
+                type: 'button',
+                className: 'nai5-lb-ctx-item',
+                onClick: () => runCtxAction(() => onUpscale(activeItem, 2))
+              }, h(Icon, { name: 'sparkles', size: 13 }), h('span', null, '2× 无损超分')),
+              onUpscale && h('button', {
+                type: 'button',
+                className: 'nai5-lb-ctx-item',
+                onClick: () => runCtxAction(() => onUpscale(activeItem, 4))
+              }, h(Icon, { name: 'sparkles', size: 13 }), h('span', null, '4× 极清输出')),
+              onDirector && h('button', {
+                type: 'button',
+                className: 'nai5-lb-ctx-item',
+                onClick: () => runCtxAction(() => onDirector(activeItem, { tool: 'bg-removal', defry: 0 }))
+              }, h(Icon, { name: 'wand', size: 13 }), h('span', null, '一键去背景')),
+              onDirector && h('button', {
+                type: 'button',
+                className: 'nai5-lb-ctx-item',
+                onClick: () => runCtxAction(() => onDirector(activeItem, { tool: 'lineart', defry: 0 }))
+              }, h(Icon, { name: 'wand', size: 13 }), h('span', null, '提取线稿')),
+              onSetAsBackdrop && h('button', {
+                type: 'button',
+                className: 'nai5-lb-ctx-item',
+                onClick: () => runCtxAction(() => onSetAsBackdrop(activeItem))
+              }, h(Icon, { name: 'image', size: 13 }), h('span', null, '设为工坊背景画卷')),
+              h('div', { className: 'nai5-lb-ctx-sep' }),
+              h('button', {
+                type: 'button',
+                className: 'nai5-lb-ctx-item',
+                onClick: () => runCtxAction(() => copyFullParams(activeItem))
+              }, h(Icon, { name: 'code', size: 13 }), h('span', null, '复制完整参数 JSON'))
+            )
+          )
         ),
-        h('button', { type: 'button', className: 'nai5-btn', onClick: () => copyFullParams(activeItem) },
-          h(Icon, { name: 'code', size: 12 }), '复制参数 JSON'
-        ),
-        h('button', { type: 'button', className: 'nai5-btn', onClick: () => copyImageToClipboard(imgPath) },
-          h(Icon, { name: 'copy', size: 12 }), '复制图片'
-        ),
-        h('button', { type: 'button', className: 'nai5-btn', onClick: () => handleRevealInExplorer(imgPath) },
-          h(Icon, { name: 'folder', size: 12 }), '本地定位'
-        ),
-        h('button', {
-          type: 'button',
-          className: 'nai5-btn danger',
-          onClick: () => handleDeleteImage(activeItem)
-        }, h(Icon, { name: 'trash', size: 12 }), '磁盘删除')
+        h('span', { className: 'nai5-lb-divider' }),
+        h('div', { className: 'nai5-lb-dock-group' },
+          onToggleFavorite && h('button', {
+            type: 'button',
+            className: `nai5-lb-icon-btn ${activeItem.isFavorite ? 'is-fav-active' : ''}`,
+            title: activeItem.isFavorite ? '取消收藏' : '加入收藏夹',
+            onClick: () => onToggleFavorite(imgPath)
+          }, activeItem.isFavorite ? '★' : '☆'),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-icon-btn nai5-mobile-hide',
+            title: '在文件管理器中定位原图',
+            onClick: () => handleRevealInExplorer(imgPath)
+          }, h(Icon, { name: 'folder', size: 13 })),
+          h('button', {
+            type: 'button',
+            className: `nai5-lb-icon-btn ${ctxMenu ? 'is-active' : ''}`,
+            title: '更多操作与快捷复制（或直接在画面右键）',
+            onClick: (e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              setToolsMenuOpen(false);
+              setCtxMenu(prev => (prev ? null : clampContextCoords(r.left - 180, r.top - 450)));
+            }
+          }, '⋯'),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-icon-btn is-danger',
+            title: '从磁盘永久删除此图片',
+            onClick: () => handleDeleteImage(activeItem)
+          }, h(Icon, { name: 'trash', size: 13 }))
+        )
       )
+    ),
+
+    // Native-Feel Right-Click Liquid Glass Context Menu
+    ctxMenu && h('div', {
+      ref: ctxMenuRef,
+      className: 'nai5-lb-ctx-menu',
+      style: { left: `${ctxMenu.x}px`, top: `${ctxMenu.y}px` },
+      onClick: e => e.stopPropagation(),
+      onContextMenu: (e) => { e.preventDefault(); e.stopPropagation(); }
+    },
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => copyImageToClipboard(imgPath))
+      }, h(Icon, { name: 'copy', size: 13 }), h('span', null, '复制图片到剪贴板'), h('span', { className: 'nai5-lb-ctx-shortcut' }, 'Ctrl+C')),
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => copyTextSafe(activeItem.prompt || '', '正向提示词'))
+      }, h(Icon, { name: 'sparkles', size: 13 }), h('span', null, '复制正向提示词')),
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => copyTextSafe(String(activeItem.seed || ''), `Seed: ${activeItem.seed}`))
+      }, h(Icon, { name: 'dice', size: 13 }), h('span', null, '复制 Seed'), h('span', { className: 'nai5-lb-ctx-shortcut' }, `#${activeItem.seed}`)),
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => copyFullParams(activeItem))
+      }, h(Icon, { name: 'code', size: 13 }), h('span', null, '复制完整参数 JSON')),
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => copyTextSafe(imgPath, '原图路径'))
+      }, h(Icon, { name: 'folder', size: 13 }), h('span', null, '复制原图文件路径')),
+
+      h('div', { className: 'nai5-lb-ctx-sep' }),
+
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => sendToChatComposer(activeItem))
+      }, h(Icon, { name: 'message', size: 13 }), h('span', null, '送入对话继续演进')),
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => handleForkToWorkbench(activeItem))
+      }, h(Icon, { name: 'zap', size: 13 }), h('span', null, '接管配方至工作台')),
+      onSendToImg2Img && h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => onSendToImg2Img(activeItem))
+      }, h(Icon, { name: 'image', size: 13 }), h('span', null, '送入图生图')),
+      onSendToInpaint && h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => onSendToInpaint(activeItem))
+      }, h(Icon, { name: 'wand', size: 13 }), h('span', null, '局部重绘 (Inpaint)')),
+
+      h('div', { className: 'nai5-lb-ctx-sep' }),
+
+      onUpscale && h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => onUpscale(activeItem, 2))
+      }, h(Icon, { name: 'sparkles', size: 13 }), h('span', null, '2× 无损超分')),
+      onDirector && h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => onDirector(activeItem, { tool: 'bg-removal', defry: 0 }))
+      }, h(Icon, { name: 'wand', size: 13 }), h('span', null, '一键去背景')),
+      onToggleFavorite && h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => onToggleFavorite(imgPath))
+      }, h('span', { style: { width: '13px', textAlign: 'center' } }, activeItem.isFavorite ? '★' : '☆'), h('span', null, activeItem.isFavorite ? '取消收藏' : '加入收藏夹')),
+      onSetAsBackdrop && h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => onSetAsBackdrop(activeItem))
+      }, h(Icon, { name: 'image', size: 13 }), h('span', null, '设为工坊背景画卷')),
+
+      h('div', { className: 'nai5-lb-ctx-sep' }),
+
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => (zoomScale > 1.05 ? resetZoom() : setZoomScale(2.0)))
+      }, h(Icon, { name: zoomScale > 1.05 ? 'minimize' : 'maximize', size: 13 }), h('span', null, zoomScale > 1.05 ? '重置为适应窗口 (100%)' : '放大至 200%')),
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => setShowInspector(s => !s))
+      }, h(Icon, { name: 'info', size: 13 }), h('span', null, showInspector ? '收起参数详情' : '查看参数详情'), h('span', { className: 'nai5-lb-ctx-shortcut' }, 'I')),
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item',
+        onClick: () => runCtxAction(() => handleRevealInExplorer(imgPath))
+      }, h(Icon, { name: 'folder', size: 13 }), h('span', null, '在文件管理器中定位')),
+      h('button', {
+        type: 'button',
+        className: 'nai5-lb-ctx-item is-danger',
+        onClick: () => runCtxAction(() => handleDeleteImage(activeItem))
+      }, h(Icon, { name: 'trash', size: 13 }), h('span', null, '删除磁盘原图'))
     )
   );
 }

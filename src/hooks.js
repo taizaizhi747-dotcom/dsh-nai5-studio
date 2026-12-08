@@ -36,9 +36,9 @@ function useHostTheme(showToast) {
     let obs = null;
     if (typeof MutationObserver !== 'undefined' && document.documentElement) {
       obs = new MutationObserver(updateTheme);
-      obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-color-mode', 'style'] });
+      obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-color-mode', 'data-ds-theme-source', 'style'] });
       if (document.body) {
-        obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+        obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-ds-dark-theme', 'style'] });
       }
     }
     return () => {
@@ -114,6 +114,18 @@ function useStudioScene(isLightTheme, hasWallpaper, showToast, onWallpaperStateC
       return 'balanced';
     }
   });
+
+  useEffect(() => {
+    if (typeof studioHostTheme === 'undefined') return undefined;
+    return studioHostTheme.subscribeCommand((cmd) => {
+      if (!cmd) return;
+      if (cmd.type === 'SET_SCENE' && cmd.sceneId) {
+        setScenePref(cmd.sceneId);
+      } else if (cmd.type === 'SET_INTENSITY' && ['soft', 'balanced', 'vivid'].includes(cmd.intensity)) {
+        setBgIntensity(cmd.intensity);
+      }
+    });
+  }, []);
 
   const selectScene = useCallback((id) => {
     const nextId = id || 'auto';
@@ -301,9 +313,27 @@ function useStudioScene(isLightTheme, hasWallpaper, showToast, onWallpaperStateC
 }
 
 function useWindowGeometry(setActiveTab) {
+  const [isMobileViewport, setIsMobileViewport] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 820 : false));
+  useEffect(() => {
+    const onViewportResize = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      setIsMobileViewport(vw <= 820);
+      setOrbPos(prev => ({
+        right: Math.max(10, Math.min(Math.max(10, vw - (vw <= 820 ? 64 : 180)), prev.right)),
+        bottom: Math.max(12, Math.min(Math.max(12, vh - 68), prev.bottom))
+      }));
+    };
+    window.addEventListener('resize', onViewportResize);
+    return () => window.removeEventListener('resize', onViewportResize);
+  }, []);
+
   const [winMode, setWinMode] = useState(() => {
     try {
-      return localStorage.getItem('dsh_nai5_win_mode_v5') || 'open';
+      const saved = localStorage.getItem('dsh_nai5_win_mode_v5');
+      if (saved) return saved;
+      if (typeof window !== 'undefined' && window.innerWidth <= 820) return 'minimized';
+      return 'open';
     } catch (err) {
       warnSilent('win.readMode', err);
       return 'open';
@@ -335,13 +365,22 @@ function useWindowGeometry(setActiveTab) {
   });
 
   const [orbPos, setOrbPos] = useState(() => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
     try {
       const saved = JSON.parse(localStorage.getItem('dsh_nai5_orb_pos_v5') || 'null');
-      if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') return saved;
+      if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') {
+        const maxRight = Math.max(10, vw - (vw <= 820 ? 64 : 180));
+        const maxBottom = Math.max(12, vh - 80);
+        return {
+          right: Math.max(10, Math.min(maxRight, saved.right)),
+          bottom: Math.max(12, Math.min(maxBottom, saved.bottom))
+        };
+      }
     } catch (err) {
       warnSilent('win.readOrb', err);
     }
-    return { right: 28, bottom: 78 };
+    return vw <= 820 ? { right: 14, bottom: 138 } : { right: 28, bottom: 78 };
   });
 
   const winRectRef = useRef(winRect);
@@ -399,7 +438,7 @@ function useWindowGeometry(setActiveTab) {
     };
   }, [setActiveTab, updateWinMode]);
 
-  const [mainColSplitX, setMainColSplitX] = useState(41);
+  const [mainColSplitX, setMainColSplitX] = useState(44);
   const [styleSplitX, setStyleSplitX] = useState(50);
   const [vertSplitRatio, setVertSplitRatio] = useState(1.05);
   const workbenchBodyRef = useRef(null);
@@ -432,11 +471,17 @@ function useWindowGeometry(setActiveTab) {
   }, [isMaximized]);
 
   useEffect(() => {
+    const readClientXY = (ev) => {
+      const pt = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
+      return { x: pt.clientX, y: pt.clientY };
+    };
     const onMove = (e) => {
       const d = dragRef.current;
       if (!d) return;
-      const dx = e.clientX - d.startX;
-      const dy = e.clientY - d.startY;
+      const { x: clientX, y: clientY } = readClientXY(e);
+      if (typeof clientX !== 'number' || typeof clientY !== 'number') return;
+      const dx = clientX - d.startX;
+      const dy = clientY - d.startY;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
 
@@ -456,12 +501,14 @@ function useWindowGeometry(setActiveTab) {
         setWinRect({ x, y, w, h });
       } else if (d.mode === 'orb') {
         if (Math.hypot(dx, dy) > 4) d.moved = true;
-        const nr = Math.max(12, Math.min(vw - 180, d.origRight - dx));
-        const nb = Math.max(12, Math.min(vh - 60, d.origBottom - dy));
+        if (e.cancelable && d.moved) e.preventDefault();
+        const orbSpan = vw <= 820 ? 64 : 180;
+        const nr = Math.max(10, Math.min(vw - orbSpan, d.origRight - dx));
+        const nb = Math.max(12, Math.min(vh - 68, d.origBottom - dy));
         setOrbPos({ right: nr, bottom: nb });
       } else if (d.mode === 'split_main_col') {
         const totalW = Math.max(600, d.bodyW || 1100);
-        const nextPct = Math.max(38, Math.min(70, d.origPct + (dx / totalW) * 100));
+        const nextPct = Math.max(30, Math.min(56, d.origPct + (dx / totalW) * 100));
         setMainColSplitX(Math.round(nextPct * 10) / 10);
       } else if (d.mode === 'split_h') {
         const totalW = Math.max(200, d.rowW || 500);
@@ -493,13 +540,20 @@ function useWindowGeometry(setActiveTab) {
     };
     window.addEventListener('mousemove', onMove);
     window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onUp);
+    window.addEventListener('touchcancel', onUp);
     return () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
+      window.removeEventListener('touchmove', onMove);
+      window.removeEventListener('touchend', onUp);
+      window.removeEventListener('touchcancel', onUp);
     };
   }, []);
 
   return {
+    isMobileViewport,
     winMode,
     updateWinMode,
     isMaximized,
@@ -630,7 +684,7 @@ function useLightboxState(displayedRecords) {
 
   const handleMouseDown = useCallback((e) => {
     if (e.button !== 0 && e.button !== 1) return;
-    if (e.target.closest('button, input, select, .nai5-lightbox-topbar, .nai5-lightbox-bottombar, .nai5-lightbox-drawer')) return;
+    if (e.target.closest('button, input, select, [draggable="true"], .nai5-lightbox-topbar, .nai5-lightbox-bottombar, .nai5-lightbox-inspector, .nai5-lightbox-drawer, .nai5-lb-island, .nai5-lb-dock, .nai5-lb-popover, .nai5-lb-ctx-menu')) return;
     e.preventDefault();
     e.stopPropagation();
     isPanningRef.current = true;
@@ -1117,7 +1171,10 @@ function useBridgeSync({
 
   const [bridgeLocks, setBridgeLocks] = useState(() => {
     try {
-      const saved = localStorage.getItem('dsh_nai5_bridge_locks_v1');
+      if (localStorage.getItem('dsh_nai5_bridge_locks_v1')) {
+        localStorage.removeItem('dsh_nai5_bridge_locks_v1');
+      }
+      const saved = localStorage.getItem('dsh_nai5_bridge_locks_v2');
       if (saved) return JSON.parse(saved);
     } catch (err) {
       warnSilent('bridge.readLocks', err);
@@ -1131,14 +1188,24 @@ function useBridgeSync({
       lockChars2D: false
     };
   });
+  const [ephemeralActive, setEphemeralActive] = useState(false);
   const [autoMirrorAgent, setAutoMirrorAgent] = useState(true);
   const [agentGenStatus, setAgentGenStatus] = useState('idle');
+
+  const clearEphemeralLock = useCallback(() => {
+    setEphemeralActive(false);
+    fetch('/api/novelai/bridge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ephemeral: { active: false } })
+    }).catch((err) => warnSilent('bridge.clearEphemeral', err));
+  }, []);
 
   const toggleBridgeLock = useCallback((key) => {
     setBridgeLocks(prev => {
       const next = { ...prev, [key]: !prev[key] };
       try {
-        localStorage.setItem('dsh_nai5_bridge_locks_v1', JSON.stringify(next));
+        localStorage.setItem('dsh_nai5_bridge_locks_v2', JSON.stringify(next));
       } catch (err) {
         warnSilent('bridge.saveLocks', err);
       }
@@ -1146,39 +1213,91 @@ function useBridgeSync({
     });
   }, []);
 
+  const prevLocksEnabledRef = useRef(Boolean(bridgeLocks.enabled));
+
   useEffect(() => {
-    const timer = setTimeout(() => {
-      const activeCharBoxes = characterPrompts
-        .filter(c => c && (c.prompt || c.useCoords))
-        .map(c => ({
-          prompt: (c.prompt || '').trim(),
-          negativePrompt: (c.negativePrompt || '').trim(),
-          x: Number(c.x) ?? 0.5,
-          y: Number(c.y) ?? 0.5,
-          useCoords: c.useCoords !== false
-        }));
-      const selArtist = artistPresets.find(a => a.id === selectedArtistId);
+    if (!bridgeLocks.enabled) {
       fetch('/api/novelai/bridge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          locks: bridgeLocks,
-          overrides: {
-            artistId: selectedArtistId,
-            artistName: selArtist ? selArtist.name : '',
-            stylePrompt,
-            aspectRatio,
-            width: Number(width) || 832,
-            height: Number(height) || 1216,
-            ucMode,
-            negativePrompt,
-            seedMode,
-            seed: seedMode === 'fixed' ? seed : '',
-            characterPrompts: activeCharBoxes
-          }
-        })
+        body: JSON.stringify({ locks: bridgeLocks, ephemeral: { active: false } })
+      }).catch((err) => warnSilent('bridge.bootReset', err));
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!ephemeralActive || typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+    const armedUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    let checkTimer = null;
+    const checkNav = () => {
+      if (checkTimer) window.clearTimeout(checkTimer);
+      checkTimer = window.setTimeout(() => {
+        checkTimer = null;
+        const curUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        if (curUrl !== armedUrl || document.querySelector('[data-phase="hero"]')) {
+          clearEphemeralLock();
+        }
+      }, 150);
+    };
+    const onNavClick = (e) => {
+      if (e.target?.closest?.('[data-sidebar-scrollport], [data-new-chat]')) {
+        checkNav();
+      }
+    };
+    window.addEventListener('popstate', checkNav);
+    window.addEventListener('hashchange', checkNav);
+    document.addEventListener('click', onNavClick, true);
+    return () => {
+      if (checkTimer) window.clearTimeout(checkTimer);
+      window.removeEventListener('popstate', checkNav);
+      window.removeEventListener('hashchange', checkNav);
+      document.removeEventListener('click', onNavClick, true);
+    };
+  }, [ephemeralActive, clearEphemeralLock]);
+
+  useEffect(() => {
+    const isEnabled = Boolean(bridgeLocks.enabled);
+    const wasEnabled = prevLocksEnabledRef.current;
+    prevLocksEnabledRef.current = isEnabled;
+
+    if (!isEnabled && !wasEnabled) {
+      return undefined;
+    }
+
+    const delayMs = isEnabled ? 320 : 60;
+    const timer = setTimeout(() => {
+      const bodyPayload = { locks: bridgeLocks };
+      if (isEnabled) {
+        const activeCharBoxes = characterPrompts
+          .filter(c => c && (c.prompt || c.useCoords))
+          .map(c => ({
+            prompt: (c.prompt || '').trim(),
+            negativePrompt: (c.negativePrompt || '').trim(),
+            x: Number(c.x) ?? 0.5,
+            y: Number(c.y) ?? 0.5,
+            useCoords: c.useCoords !== false
+          }));
+        const selArtist = artistPresets.find(a => a.id === selectedArtistId);
+        bodyPayload.overrides = {
+          artistId: selectedArtistId,
+          artistName: selArtist ? selArtist.name : '',
+          stylePrompt,
+          aspectRatio,
+          width: Number(width) || 832,
+          height: Number(height) || 1216,
+          ucMode,
+          negativePrompt,
+          seedMode,
+          seed: seedMode === 'fixed' ? seed : '',
+          characterPrompts: activeCharBoxes
+        };
+      }
+      fetch('/api/novelai/bridge', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(bodyPayload)
       }).catch((err) => warnSilent('bridge.push', err));
-    }, 120);
+    }, delayMs);
     return () => clearTimeout(timer);
   }, [bridgeLocks, selectedArtistId, artistPresets, stylePrompt, aspectRatio, width, height, ucMode, negativePrompt, seedMode, seed, characterPrompts]);
 
@@ -1241,6 +1360,9 @@ function useBridgeSync({
             if (evState) {
               setAgentGenStatus(evState.status === 'generating' && evState.source === 'agent' ? 'generating' : 'idle');
             }
+            if (payload.bridge?.ephemeral !== undefined) {
+              setEphemeralActive(Boolean(payload.bridge.ephemeral?.active));
+            }
           } catch (err) {
             warnSilent('sse.hello', err);
           }
@@ -1281,6 +1403,9 @@ function useBridgeSync({
             const evState = payload.bridge?.lastEvent;
             if (evState) {
               setAgentGenStatus(evState.status === 'generating' && evState.source === 'agent' ? 'generating' : 'idle');
+            }
+            if (payload.bridge?.ephemeral !== undefined) {
+              setEphemeralActive(Boolean(payload.bridge.ephemeral?.active));
             }
           } catch (err) {
             warnSilent('sse.bridge', err);
@@ -1332,6 +1457,9 @@ function useBridgeSync({
     scheduleCloseOrbHud,
     bridgeLocks,
     setBridgeLocks,
+    ephemeralActive,
+    setEphemeralActive,
+    clearEphemeralLock,
     autoMirrorAgent,
     setAutoMirrorAgent,
     agentGenStatus,

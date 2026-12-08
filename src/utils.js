@@ -50,6 +50,37 @@ function calculateDimensions(tier, ratioStr) {
   return best;
 }
 
+function detectAspectAndTier(w, h) {
+  const wn = Number(w);
+  const hn = Number(h);
+  if (!Number.isFinite(wn) || !Number.isFinite(hn) || wn <= 0 || hn <= 0) {
+    return { aspectRatio: '2:3', pixelTier: 1 };
+  }
+  const ratios = ['2:3', '3:2', '1:1', '9:16', '16:9'];
+  const tiers = [0.4, 1, 1.5, 2, 3];
+  for (const r of ratios) {
+    for (const t of tiers) {
+      const dim = calculateDimensions(t, r);
+      if (dim && dim.width === wn && dim.height === hn) {
+        return { aspectRatio: r, pixelTier: t };
+      }
+    }
+  }
+  let bestRatio = '2:3';
+  let minDiff = Infinity;
+  const targetRatio = wn / hn;
+  for (const r of ratios) {
+    const parts = r.split(':').map(Number);
+    const rr = parts[0] / parts[1];
+    const diff = Math.abs(Math.log(targetRatio / rr));
+    if (diff < minDiff) {
+      minDiff = diff;
+      bestRatio = r;
+    }
+  }
+  return { aspectRatio: bestRatio, pixelTier: 'custom' };
+}
+
 function estimateAnlasCost(w, h, steps) {
   const pixels = (Number(w) || 832) * (Number(h) || 1216);
   const st = Number(steps) || 28;

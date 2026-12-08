@@ -9,6 +9,19 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
     setStudioConfig(prev => (prev ? { ...prev, hasWallpaper: has } : { hasWallpaper: has }));
   }, []);
   const scene = useStudioScene(isLightTheme, Boolean(studioConfig?.hasWallpaper), showToast, handleWallpaperStateChange);
+  const [hostThemeState, setHostThemeState] = useState(() => studioHostTheme.getState());
+  useEffect(() => studioHostTheme.subscribe(setHostThemeState), []);
+  useEffect(() => {
+    studioHostTheme.syncFromStudio({
+      bgUrl: scene.activeBgUrl,
+      bgGradient: scene.activeBgGradient,
+      bgPos: scene.activeBgPos,
+      sceneTitle: scene.activeTitle,
+      scenePref: scene.scenePref,
+      intensity: scene.bgIntensity,
+      isLight: isLightTheme
+    });
+  }, [scene.activeBgUrl, scene.activeBgGradient, scene.activeBgPos, scene.activeTitle, scene.scenePref, scene.bgIntensity, isLightTheme]);
   const [sceneMenuOpen, setSceneMenuOpen] = useState(false);
   const sceneMenuRef = useRef(null);
   const sceneUploadInputRef = useRef(null);
@@ -72,7 +85,7 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
   const [inpaintStrength, setInpaintStrength] = useState(0.7);
   const [colorCorrect, setColorCorrect] = useState(true);
 
-  const [refTab, setRefTab] = useState('vibe');
+  const [refTab, setRefTab] = useState('precise');
   const [vibeReferences, setVibeReferences] = useState([]);
   const [preciseReferences, setPreciseReferences] = useState([]);
   const [showRefPanel, setShowRefPanel] = useState(false);
@@ -101,7 +114,10 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
       ]);
       if (cfgRes && cfgRes.ok) {
         const cfgData = await cfgRes.json();
-        if (cfgData.ok) setStudioConfig(cfgData);
+        if (cfgData.ok) {
+          setStudioConfig(cfgData);
+          if (cfgData.hostTheme) studioHostTheme.applyServerDefaults(cfgData.hostTheme);
+        }
       }
       if (preRes && preRes.ok) {
         const preData = await preRes.json();
@@ -366,13 +382,23 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
     if (cleanPos) setPositivePrompt(cleanPos);
     if (item.uc) setNegativePrompt(item.uc);
     if (item.stylePrompt) setStylePrompt(item.stylePrompt);
-    if (item.width) setWidth(Number(item.width));
-    if (item.height) setHeight(Number(item.height));
+    if (item.width && item.height) {
+      const wn = Number(item.width);
+      const hn = Number(item.height);
+      setWidth(wn);
+      setHeight(hn);
+      const detected = detectAspectAndTier(wn, hn);
+      setAspectRatio(detected.aspectRatio);
+      setPixelTier(detected.pixelTier);
+    } else {
+      if (item.width) setWidth(Number(item.width));
+      if (item.height) setHeight(Number(item.height));
+    }
     if (item.steps) setSteps(Number(item.steps));
     if (item.cfg) setCfgScale(Number(item.cfg));
     if (item.cfgRescale !== undefined) setCfgRescale(Number(item.cfgRescale));
     if (item.sampler) setSampler(item.sampler);
-    if (item.seed !== undefined && item.seed !== null) {
+    if (!silent && item.seed !== undefined && item.seed !== null) {
       setSeedMode('fixed');
       setSeed(item.seed);
     }
@@ -479,30 +505,33 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
       }
       if (rawItem) handleForkToWorkbench(target, true);
 
-      const nextLocks = { ...bridge.bridgeLocks, enabled: true, lockStyle: true, lockAspect: true };
-      bridge.setBridgeLocks(nextLocks);
-      try { localStorage.setItem('dsh_nai5_bridge_locks_v1', JSON.stringify(nextLocks)); } catch (err) { warnSilent('sendChat.locks', err); }
+      bridge.setEphemeralActive(true);
       fetch('/api/novelai/bridge', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          locks: nextLocks,
-          overrides: {
-            stylePrompt: target.stylePrompt || stylePrompt,
-            width: Number(targetW) || 832,
-            height: Number(targetH) || 1216,
-            negativePrompt: target.uc || negativePrompt,
-            seed: targetSeed !== '随机' ? String(targetSeed) : '',
-            characterPrompts: Array.isArray(target.characterPrompts) ? target.characterPrompts : chars.characterPrompts
+          ephemeral: {
+            active: true,
+            remainingUses: 1,
+            ttlMs: 8 * 60 * 1000,
+            locks: {
+              lockStyle: Boolean(target.stylePrompt || stylePrompt),
+              lockAspect: true
+            },
+            overrides: {
+              stylePrompt: target.stylePrompt || stylePrompt,
+              width: Number(targetW) || 832,
+              height: Number(targetH) || 1216
+            }
           }
         })
-      }).catch(err => warnSilent('sendChat.bridge', err));
+      }).catch(err => warnSilent('sendChat.ephemeral', err));
 
       const charCoordsInfo = Array.isArray(target.characterPrompts) && target.characterPrompts.length > 0
         ? `\n分框站位：${target.characterPrompts.map((c, idx) => `角色${String.fromCharCode(65 + idx)}(${c.x ?? 0.5},${c.y ?? 0.5}): ${c.prompt || ''}`).join(' | ')}`
         : '';
       const pathLine = imgPath ? `\n底模路径：${imgPath}` : '';
-      chatText = `[NAI5 Studio 续写底模 · 角色: ${target.character || '当前角色'} | Seed: ${targetSeed} | 画幅: ${targetW}×${targetH} (已锁定同画风/同画幅)]${pathLine}\n基底提示词：${cleanPos}${charCoordsInfo}\n👉 请保持上述角色外貌与画风一致，在此画面基础上继续演进下一幕并直接调用 generate_image 出图：`;
+      chatText = `[NAI5 Studio 续写底模 · 角色: ${target.character || '当前角色'} | Seed: ${targetSeed} | 画幅: ${targetW}×${targetH} (原画风与画幅已单次挂载，保持原画风请省略 style/stylePrompt，出图后自动释放；如需更换画风或画幅请直接传新参数)]${pathLine}\n基底提示词：${cleanPos}${charCoordsInfo}\n👉 请保持上述角色外貌与画风一致，在此画面基础上继续演进下一幕并直接调用 generate_image 出图：`;
     }
 
     geo.updateWinMode('minimized');
@@ -510,10 +539,17 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
     lightbox.setPreviewIndex(null);
     lightbox.setPreviewCustomItem(null);
 
-    showToast(dshComposerBridge.injectIntoChat(chatText)
-      ? '💬 已推送至 DSH 对话输入框（已同步画风/画幅硬锁），输入下一幕剧情即可回车生图！'
-      : '💬 续写指令已复制到剪贴板，在对话框 Ctrl+V 粘贴即可继续生图');
-  }, [latestImage, ensureRecordMetadata, seedMode, seed, width, height, positivePrompt, stylePrompt, negativePrompt, chars.characterPrompts, bridge.bridgeLocks, bridge.setBridgeLocks, bridge.setShowOrbHud, handleForkToWorkbench, geo.updateWinMode, lightbox.setPreviewIndex, lightbox.setPreviewCustomItem, showToast]);
+    const injected = dshComposerBridge.injectIntoChat(chatText);
+    if (isCodex || target.codex || target.codexKey) {
+      showToast(injected
+        ? '💬 已推送法典配方至 DSH 对话输入框，可直接回车生成！'
+        : '📋 法典指令已复制到剪贴板，在对话框 Ctrl+V 粘贴即可生成');
+    } else {
+      showToast(injected
+        ? '💬 已填入对话并挂载「单次演进」画风/画幅（本轮出图后自动释放，不影响后续新创作）'
+        : '📋 已复制演进指令并挂载「单次演进」（本轮出图后自动释放）');
+    }
+  }, [latestImage, ensureRecordMetadata, applyCodexToWorkbench, seedMode, seed, width, height, positivePrompt, stylePrompt, bridge.setEphemeralActive, bridge.setShowOrbHud, handleForkToWorkbench, geo.updateWinMode, lightbox.setPreviewIndex, lightbox.setPreviewCustomItem, showToast]);
 
   useEffect(() => {
     if (lightbox.activeItem && !lightbox.activeItem._metaHydrated) {
@@ -803,7 +839,7 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
       });
       if (typeof dataUrl !== 'string') return;
       if (kind === 'precise') {
-        setPreciseReferences(prev => [...prev, { image: dataUrl, name: 'canvas_ref.png', type: 'character&style', strength: 1.0, fidelity: 1.0 }].slice(0, 4));
+        setPreciseReferences(prev => [...prev, { image: dataUrl, name: 'canvas_ref.png', type: 'character&style', strength: 1.0, fidelity: 1.0 }].slice(0, 16));
       } else {
         setVibeReferences(prev => [...prev, { image: dataUrl, name: 'canvas_vibe.png', strength: 0.6, infoExtracted: 1.0 }].slice(0, 6));
       }
@@ -831,9 +867,12 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
   const costInfo = costCount > 1 && costInfoRaw.cost > 0
     ? { ...costInfoRaw, cost: costInfoRaw.cost * costCount, label: `约 ${costInfoRaw.cost * costCount} Anlas (${costCount}张)` }
     : costInfoRaw;
-  const winStyle = geo.isMaximized
-    ? { top: 'calc(var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-height, 36px)) + 8px)', left: '12px', right: '12px', bottom: '12px' }
-    : { left: `${geo.winRect.x}px`, top: `${geo.winRect.y}px`, width: `${geo.winRect.w}px`, height: `${geo.winRect.h}px` };
+  const isMobile = Boolean(geo.isMobileViewport);
+  const winStyle = isMobile
+    ? { top: '0px', left: '0px', right: '0px', bottom: '0px', width: '100vw', height: '100dvh' }
+    : (geo.isMaximized
+        ? { top: 'calc(var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-height, 36px)) + 8px)', left: '12px', right: '12px', bottom: '12px' }
+        : { left: `${geo.winRect.x}px`, top: `${geo.winRect.y}px`, width: `${geo.winRect.w}px`, height: `${geo.winRect.h}px` });
 
   const isBusyGenerating = isGenerating || bridge.agentGenStatus === 'generating';
   const latestThumbUrl = latestImage ? getImageUrl(latestImage.source_path || latestImage.filePath || '', true) : null;
@@ -842,7 +881,7 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
   return h(React.Fragment, null,
     h('style', null, CSS_STYLES),
 
-    geo.winMode !== 'open' && h(OrbCompanionHud, {
+    geo.winMode !== 'open' && (isMobile || !hostThemeState.enabled || !hostThemeState.hideOrb) && h(OrbCompanionHud, {
       themeClass,
       orbPos: geo.orbPos,
       openOrbHud: bridge.openOrbHud,
@@ -878,17 +917,25 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
       isBusyGenerating,
       dragRef: geo.dragRef,
       balance: accounts.balance,
-      accountInfo: accounts.accountInfo
+      accountInfo: accounts.accountInfo,
+      isMobileViewport: isMobile,
+      material: hostThemeState.material || 'liquid'
     }),
 
     geo.winMode === 'open' && h('div', {
-      className: `nai5-floating-window ${themeClass} ${geo.isMaximized ? 'maximized' : ''} ${peekArt ? 'peek-art' : ''}`,
+      className: `nai5-floating-window ${themeClass} ${geo.isMaximized ? 'maximized' : ''} ${isMobile ? 'is-mobile' : ''} ${peekArt ? 'peek-art' : ''}`,
       'data-bg-intensity': scene.bgIntensity,
+      'data-material': hostThemeState.material || 'liquid',
       style: winStyle
     },
-      h(StudioBackdrop, { bgUrl: scene.activeBgUrl, bgPos: scene.activeBgPos, bgGradient: scene.activeBgGradient }),
+      h(StudioBackdrop, {
+        bgUrl: scene.activeBgUrl,
+        bgPos: scene.activeBgPos,
+        bgGradient: scene.activeBgGradient,
+        showPetals: Boolean(peekArt || (hostThemeState.petals && !isBusyGenerating))
+      }),
 
-      !geo.isMaximized && h(React.Fragment, null,
+      !(isMobile || geo.isMaximized) && h(React.Fragment, null,
         ['e', 'w', 's', 'se', 'sw'].map(dir =>
           h('div', { key: dir, className: `nai5-resize-${dir}`, onMouseDown: (e) => geo.startWindowResize(dir, e) })
         )
@@ -896,22 +943,26 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
 
       h('div', {
         className: 'nai5-win-header',
-        onMouseDown: geo.startWindowDrag,
-        onDoubleClick: () => geo.setIsMaximized(m => !m)
+        onMouseDown: isMobile ? undefined : geo.startWindowDrag,
+        onDoubleClick: isMobile ? undefined : () => geo.setIsMaximized(m => !m)
       },
         h('div', { className: 'nai5-win-brand' },
           h('div', { className: 'nai5-hanko-seal', title: 'NAI5 Studio · Frost & Maple Atelier' }, 'N5'),
           h('span', { className: 'nai5-brand-title' }, 'NAI5 Studio'),
-          h('span', { className: 'nai5-brand-sub' },
-            h(Icon, { name: 'maple', size: 11, style: { marginRight: '3px', verticalAlign: '-1px' } }),
-            '枫霜画室'
-          ),
+          bridge.ephemeralActive && h('span', {
+            className: 'nai5-lock-chip active is-ephemeral',
+            style: { marginLeft: '2px', cursor: 'pointer' },
+            title: '下一轮对话生图将继承此画风与画幅，完成后自动释放；点击立即取消',
+            onMouseDown: e => e.stopPropagation(),
+            onClick: () => bridge.clearEphemeralLock()
+          }, '⏳ 单次演进待命 ×'),
           bridge.bridgeLocks.enabled && h('span', {
             className: 'nai5-lock-chip active',
-            style: { marginLeft: '4px', cursor: 'pointer' },
+            style: { marginLeft: '2px', cursor: 'pointer' },
             title: 'DSH 对话硬件锁已开启，点击关闭或前往 参数与协同 标签管理',
+            onMouseDown: e => e.stopPropagation(),
             onClick: () => bridge.toggleBridgeLock('enabled')
-          }, '🔗 协同锁')
+          }, '🔗 协同锁已开 ×')
         ),
 
         h('div', { className: 'nai5-seg-nav' },
@@ -927,7 +978,11 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
               setActiveTab('gallery');
               if (gallery.history.length === 0) gallery.fetchHistoryWithParams({ isReset: true });
             }
-          }, h(Icon, { name: 'grid', size: 13 }), `典藏画廊 (${gallery.filteredTotal || gallery.totalCount || gallery.history.length})`),
+          },
+            h(Icon, { name: 'grid', size: 13 }),
+            h('span', null, '典藏画廊'),
+            h('span', { className: 'nai5-seg-badge' }, gallery.filteredTotal || gallery.totalCount || gallery.history.length)
+          ),
           h('button', {
             type: 'button',
             className: `nai5-seg-btn ${activeTab === 'codex' ? 'active' : ''}`,
@@ -935,178 +990,255 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
           }, h(Icon, { name: 'book', size: 13 }), '词库与法典')
         ),
 
-        h('div', { className: 'nai5-win-actions' },
-          h('div', {
-            ref: sceneMenuRef,
-            className: 'nai5-scene-wrap',
-            onMouseDown: e => e.stopPropagation()
-          },
+        h('div', { className: 'nai5-win-actions', onMouseDown: e => e.stopPropagation() },
+          h('div', { className: 'nai5-header-pill-group' },
+            h(AccountPopover, accounts),
+            h('span', { className: 'nai5-header-divider' }),
             h('button', {
               type: 'button',
-              className: `nai5-btn xs ${sceneMenuOpen ? 'primary' : ''}`,
-              title: `切换工坊背景画卷 · 当前：《${scene.activeTitle}》`,
-              onClick: () => setSceneMenuOpen(v => !v)
-            }, h(Icon, { name: 'image', size: 12 }), h('span', null, '景致 ▾')),
-            sceneMenuOpen && h('div', {
-              className: 'nai5-scene-popover',
-              onClick: e => e.stopPropagation()
+              className: 'nai5-btn xs ghost',
+              title: accounts.accountInfo.endpoint ? `点击刷新账户状态 (${accounts.accountInfo.endpoint})` : '点击刷新账户 Anlas 余额',
+              onClick: accounts.fetchBalance
             },
-              h('div', { className: 'nai5-scene-pop-head' },
-                h('span', { className: 'nai5-scene-pop-title' },
-                  h(Icon, { name: 'maple', size: 12, style: { color: 'var(--fx-crimson-soft)' } }),
-                  '画卷景致 · 精选收藏'
-                ),
-                h('button', {
-                  type: 'button',
-                  className: `nai5-btn xs ${scene.scenePref === 'auto' ? 'primary' : ''}`,
-                  onClick: () => { scene.selectScene('auto'); setSceneMenuOpen(false); }
-                }, '随明暗自动')
-              ),
-              h('div', { className: 'nai5-scene-intensity-row' },
-                h('span', { className: 'nai5-scene-intensity-label' }, '画卷通透'),
-                h('div', { className: 'nai-seg-mini' },
-                  [
-                    { id: 'soft', label: '静谧' },
-                    { id: 'balanced', label: '平衡' },
-                    { id: 'vivid', label: '浓映' }
-                  ].map(lv =>
-                    h('button', {
-                      key: lv.id,
-                      type: 'button',
-                      className: `nai-seg-mini-btn ${scene.bgIntensity === lv.id ? 'active' : ''}`,
-                      onClick: () => scene.updateBgIntensity(lv.id)
-                    }, lv.label)
-                  )
-                )
-              ),
-              h('input', {
-                ref: sceneUploadInputRef,
-                type: 'file',
-                accept: 'image/png,image/jpeg,image/webp,image/gif',
-                style: { display: 'none' },
-                onChange: (e) => {
-                  const f = e.target.files?.[0];
-                  e.target.value = '';
-                  if (f) scene.uploadBackdropFile(f);
-                }
-              }),
-              h('div', { className: 'nai5-scene-upload-row' },
-                h('button', {
-                  type: 'button',
-                  className: 'nai5-btn xs',
-                  style: { flex: 1, justifyContent: 'center' },
-                  disabled: scene.uploadingBg,
-                  onClick: () => sceneUploadInputRef.current?.click()
-                }, h(Icon, { name: 'upload', size: 11 }), scene.uploadingBg ? '上传中...' : (scene.hasUploadedWallpaper ? '更换本地背景图' : '上传本地图片作背景')),
-                h('span', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)', flex: 'none' } }, '≤15MB')
-              ),
-              scene.hasUploadedWallpaper && h('div', { className: 'nai5-scene-custom-bar' },
-                h('img', {
-                  src: `/api/novelai/wallpaper?v=${scene.wallpaperRev}`,
-                  className: 'nai5-scene-custom-thumb'
-                }),
-                h('div', { style: { flex: 1, minWidth: 0 } },
-                  h('div', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--fx-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-                    `本地背景：${scene.uploadedBgLabel || '自定义壁纸'}`
-                  ),
-                  h('div', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)' } }, '持久化保存在本机配置目录')
-                ),
-                scene.scenePref !== 'wallpaper' && h('button', {
-                  type: 'button',
-                  className: 'nai5-btn xs primary',
-                  onClick: () => { scene.selectScene('wallpaper'); setSceneMenuOpen(false); }
-                }, '启用'),
-                h('button', {
-                  type: 'button',
-                  className: 'nai5-btn xs',
-                  title: '移除本地上传背景图',
-                  onClick: () => scene.clearUploadedBackdrop()
-                }, '清除')
-              ),
-              scene.customBgPath && h('div', { className: 'nai5-scene-custom-bar' },
-                h('img', {
-                  src: getImageUrl(scene.customBgPath, true),
-                  className: 'nai5-scene-custom-thumb'
-                }),
-                h('div', { style: { flex: 1, minWidth: 0 } },
-                  h('div', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--fx-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-                    `自选：${scene.customBgLabel || '典藏画卷'}`
-                  ),
-                  h('div', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)' } }, '从画廊或暗房设为工坊背景')
-                ),
-                scene.scenePref !== 'custom' && h('button', {
-                  type: 'button',
-                  className: 'nai5-btn xs primary',
-                  onClick: () => { scene.selectScene('custom'); setSceneMenuOpen(false); }
-                }, '启用'),
-                h('button', {
-                  type: 'button',
-                  className: 'nai5-btn xs',
-                  title: '移除自定义画卷',
-                  onClick: () => scene.clearCustomBackdrop()
-                }, '清除')
-              ),
-              h('div', { className: 'nai5-scene-grid' },
-                STUDIO_SCENES.map(sc => {
-                  const isActive = scene.scenePref === sc.id || (scene.scenePref === 'auto' && scene.activeScene.id === sc.id);
-                  return h('button', {
-                    key: sc.id,
-                    type: 'button',
-                    className: `nai5-scene-card ${isActive ? 'is-active' : ''}`,
-                    onClick: () => { scene.selectScene(sc.id); setSceneMenuOpen(false); }
-                  },
-                    h('div', { className: 'nai5-scene-thumb-wrap' },
-                      h('div', {
-                        className: 'nai5-scene-thumb',
-                        style: {
-                          backgroundImage: sc.gradient,
-                          backgroundPosition: sc.pos,
-                          backgroundSize: 'cover'
-                        }
-                      }),
-                      isActive && h('span', { className: 'nai5-scene-badge' }, scene.scenePref === 'auto' ? '自动' : '当前')
-                    ),
-                    h('div', { className: 'nai5-scene-meta' },
-                      h('strong', null, sc.title),
-                      h('span', null, sc.subtitle)
-                    )
-                  );
-                })
-              )
+              h(Icon, { name: 'zap', size: 12, style: { color: 'var(--fx-gold)' } }),
+              h('span', null, accounts.loadingBalance
+                ? '...'
+                : (accounts.accountInfo.balanceSupported === false
+                  ? (accounts.accountInfo.tier || '中转已连')
+                  : (accounts.balance !== null ? `${accounts.balance}` : 'Anlas')))
             )
           ),
-          h('button', {
-            type: 'button',
-            className: `nai5-btn xs ${peekArt ? 'primary' : ''}`,
-            title: '透视隐藏工作区界面，全身欣赏工坊精选景致画卷（支持 ◀ ▶ 切景 · 点击画布随时返回）',
-            onClick: () => setPeekArt(p => !p)
-          }, h(Icon, { name: 'eye', size: 12 }), h('span', null, peekArt ? '退出赏画' : '赏画')),
-          h('button', {
-            type: 'button',
-            className: 'nai5-btn xs',
-            title: `当前色调模式: ${themePref === 'auto' ? '跟随系统' : themePref === 'light' ? '霜晓浅色' : '玄月深色'}（点击切换）`,
-            onClick: cycleThemePref
-          },
-            h(Icon, { name: isLightTheme ? 'sun' : 'moon', size: 12 }),
-            h('span', null, themePref === 'auto' ? '随系统' : (isLightTheme ? '霜晓' : '玄月'))
+          h('div', { className: 'nai5-header-pill-group' },
+            h('div', {
+              ref: sceneMenuRef,
+              className: 'nai5-scene-wrap'
+            },
+              h('button', {
+                type: 'button',
+                className: `nai5-btn xs ghost ${sceneMenuOpen ? 'primary' : ''}`,
+                title: `切换工坊背景画卷 · 当前：《${scene.activeTitle}》`,
+                onClick: () => setSceneMenuOpen(v => !v)
+              }, h(Icon, { name: 'image', size: 12 }), h('span', null, '景致 ▾')),
+              sceneMenuOpen && h('div', {
+                className: 'nai5-scene-popover',
+                onClick: e => e.stopPropagation()
+              },
+                h('div', { className: 'nai5-scene-pop-head' },
+                  h('span', { className: 'nai5-scene-pop-title' },
+                    h(Icon, { name: 'maple', size: 12, style: { color: 'var(--fx-crimson-soft)' } }),
+                    '画卷景致 · 精选收藏'
+                  ),
+                  h('button', {
+                    type: 'button',
+                    className: `nai5-btn xs ${scene.scenePref === 'auto' ? 'primary' : ''}`,
+                    onClick: () => { scene.selectScene('auto'); setSceneMenuOpen(false); }
+                  }, '随明暗自动')
+                ),
+                h('div', { className: 'nai5-scene-intensity-row' },
+                  h('span', { className: 'nai5-scene-intensity-label' }, 'DSH 界面'),
+                  h('div', { className: 'nai-seg-mini' },
+                    h('button', {
+                      type: 'button',
+                      className: `nai-seg-mini-btn ${hostThemeState.enabled ? 'active' : ''}`,
+                      onClick: () => {
+                        const next = !hostThemeState.enabled;
+                        studioHostTheme.update({ enabled: next });
+                        showToast(next ? '已开启 DSH 全局枫霜皮肤' : '已切换回 DSH 原生外观');
+                      }
+                    }, hostThemeState.enabled ? '全局皮肤:开' : '全局皮肤:关'),
+                    h('button', {
+                      type: 'button',
+                      className: `nai-seg-mini-btn ${hostThemeState.petals ? 'active' : ''}`,
+                      disabled: !hostThemeState.enabled,
+                      onClick: () => studioHostTheme.update({ petals: !hostThemeState.petals })
+                    }, '枫雪'),
+                    h('button', {
+                      type: 'button',
+                      className: `nai-seg-mini-btn ${hostThemeState.gauze ? 'active' : ''}`,
+                      disabled: !hostThemeState.enabled,
+                      onClick: () => studioHostTheme.update({ gauze: !hostThemeState.gauze })
+                    }, '菱纱'),
+                    h('button', {
+                      type: 'button',
+                      className: `nai-seg-mini-btn ${!hostThemeState.hideOrb ? 'active' : ''}`,
+                      disabled: !hostThemeState.enabled,
+                      title: '是否在桌面保留右下角悬浮球（关闭时由侧栏与顶栏进入画室）',
+                      onClick: () => studioHostTheme.update({ hideOrb: !hostThemeState.hideOrb })
+                    }, '悬浮球')
+                  )
+                ),
+                hostThemeState.enabled && h('div', { className: 'nai5-scene-intensity-row' },
+                  h('span', { className: 'nai5-scene-intensity-label' }, '玻璃材质'),
+                  h('div', { className: 'nai-seg-mini' },
+                    [
+                      { id: 'liquid', label: '液态玻璃' },
+                      { id: 'frosted', label: '柔雾磨砂' }
+                    ].map(mt =>
+                      h('button', {
+                        key: mt.id,
+                        type: 'button',
+                        className: `nai-seg-mini-btn ${(hostThemeState.material || 'liquid') === mt.id ? 'active' : ''}`,
+                        onClick: () => {
+                          studioHostTheme.update({ material: mt.id });
+                          showToast(`已切换玻璃材质：${mt.label}`);
+                        }
+                      }, mt.label)
+                    )
+                  )
+                ),
+                hostThemeState.enabled && h('div', { className: 'nai5-scene-intensity-row' },
+                  h('span', { className: 'nai5-scene-intensity-label' }, '空间布局'),
+                  h('div', { className: 'nai-seg-mini' },
+                    [
+                      { id: 'atelier', label: '御阁' },
+                      { id: 'zen', label: '禅意' },
+                      { id: 'classic', label: '紧致' }
+                    ].map(ly =>
+                      h('button', {
+                        key: ly.id,
+                        type: 'button',
+                        className: `nai-seg-mini-btn ${hostThemeState.layoutMode === ly.id ? 'active' : ''}`,
+                        onClick: () => {
+                          studioHostTheme.update({ layoutMode: ly.id });
+                          showToast(`已切换 DSH 布局：${ly.label}`);
+                        }
+                      }, ly.label)
+                    )
+                  )
+                ),
+                h('div', { className: 'nai5-scene-intensity-row' },
+                  h('span', { className: 'nai5-scene-intensity-label' }, '画卷通透'),
+                  h('div', { className: 'nai-seg-mini' },
+                    [
+                      { id: 'soft', label: '静谧' },
+                      { id: 'balanced', label: '平衡' },
+                      { id: 'vivid', label: '浓映' }
+                    ].map(lv =>
+                      h('button', {
+                        key: lv.id,
+                        type: 'button',
+                        className: `nai-seg-mini-btn ${scene.bgIntensity === lv.id ? 'active' : ''}`,
+                        onClick: () => scene.updateBgIntensity(lv.id)
+                      }, lv.label)
+                    )
+                  )
+                ),
+                h('input', {
+                  ref: sceneUploadInputRef,
+                  type: 'file',
+                  accept: 'image/png,image/jpeg,image/webp,image/gif',
+                  style: { display: 'none' },
+                  onChange: (e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = '';
+                    if (f) scene.uploadBackdropFile(f);
+                  }
+                }),
+                h('div', { className: 'nai5-scene-upload-row' },
+                  h('button', {
+                    type: 'button',
+                    className: 'nai5-btn xs',
+                    style: { flex: 1, justifyContent: 'center' },
+                    disabled: scene.uploadingBg,
+                    onClick: () => sceneUploadInputRef.current?.click()
+                  }, h(Icon, { name: 'upload', size: 11 }), scene.uploadingBg ? '上传中...' : (scene.hasUploadedWallpaper ? '更换本地背景图' : '上传本地图片作背景')),
+                  h('span', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)', flex: 'none' } }, '≤15MB')
+                ),
+                scene.hasUploadedWallpaper && h('div', { className: 'nai5-scene-custom-bar' },
+                  h('img', {
+                    src: `/api/novelai/wallpaper?v=${scene.wallpaperRev}`,
+                    className: 'nai5-scene-custom-thumb'
+                  }),
+                  h('div', { style: { flex: 1, minWidth: 0 } },
+                    h('div', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--fx-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+                      `本地背景：${scene.uploadedBgLabel || '自定义壁纸'}`
+                    ),
+                    h('div', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)' } }, '持久化保存在本机配置目录')
+                  ),
+                  scene.scenePref !== 'wallpaper' && h('button', {
+                    type: 'button',
+                    className: 'nai5-btn xs primary',
+                    onClick: () => { scene.selectScene('wallpaper'); setSceneMenuOpen(false); }
+                  }, '启用'),
+                  h('button', {
+                    type: 'button',
+                    className: 'nai5-btn xs',
+                    title: '移除本地上传背景图',
+                    onClick: () => scene.clearUploadedBackdrop()
+                  }, '清除')
+                ),
+                scene.customBgPath && h('div', { className: 'nai5-scene-custom-bar' },
+                  h('img', {
+                    src: getImageUrl(scene.customBgPath, true),
+                    className: 'nai5-scene-custom-thumb'
+                  }),
+                  h('div', { style: { flex: 1, minWidth: 0 } },
+                    h('div', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--fx-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+                      `自选：${scene.customBgLabel || '典藏画卷'}`
+                    ),
+                    h('div', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)' } }, '从画廊或暗房设为工坊背景')
+                  ),
+                  scene.scenePref !== 'custom' && h('button', {
+                    type: 'button',
+                    className: 'nai5-btn xs primary',
+                    onClick: () => { scene.selectScene('custom'); setSceneMenuOpen(false); }
+                  }, '启用'),
+                  h('button', {
+                    type: 'button',
+                    className: 'nai5-btn xs',
+                    title: '移除自定义画卷',
+                    onClick: () => scene.clearCustomBackdrop()
+                  }, '清除')
+                ),
+                h('div', { className: 'nai5-scene-grid' },
+                  STUDIO_SCENES.map(sc => {
+                    const isActive = scene.scenePref === sc.id || (scene.scenePref === 'auto' && scene.activeScene.id === sc.id);
+                    return h('button', {
+                      key: sc.id,
+                      type: 'button',
+                      className: `nai5-scene-card ${isActive ? 'is-active' : ''}`,
+                      onClick: () => { scene.selectScene(sc.id); setSceneMenuOpen(false); }
+                    },
+                      h('div', { className: 'nai5-scene-thumb-wrap' },
+                        h('div', {
+                          className: 'nai5-scene-thumb',
+                          style: {
+                            backgroundImage: sc.gradient,
+                            backgroundPosition: sc.pos,
+                            backgroundSize: 'cover'
+                          }
+                        }),
+                        isActive && h('span', { className: 'nai5-scene-badge' }, scene.scenePref === 'auto' ? '自动' : '当前')
+                      ),
+                      h('div', { className: 'nai5-scene-meta' },
+                        h('strong', null, sc.title),
+                        h('span', null, sc.subtitle)
+                      )
+                    );
+                  })
+                )
+              )
+            ),
+            !isMobile && h('span', { className: 'nai5-header-divider' }),
+            !isMobile && h('button', {
+              type: 'button',
+              className: `nai5-btn xs ghost nai5-header-icon-btn ${peekArt ? 'primary' : ''}`,
+              title: '透视隐藏工作区界面，全身欣赏工坊精选景致画卷（支持 ◀ ▶ 切景 · 点击画布随时返回）',
+              onClick: () => setPeekArt(p => !p)
+            }, h(Icon, { name: 'eye', size: 13 })),
+            h('span', { className: 'nai5-header-divider' }),
+            h('button', {
+              type: 'button',
+              className: 'nai5-btn xs ghost nai5-header-icon-btn',
+              title: `当前色调模式: ${themePref === 'auto' ? '跟随系统' : themePref === 'light' ? '霜晓浅色' : '玄月深色'}（点击切换）`,
+              onClick: cycleThemePref
+            }, h(Icon, { name: isLightTheme ? 'sun' : 'moon', size: 13 }))
           ),
-          h(AccountPopover, accounts),
-          h('button', {
-            type: 'button',
-            className: 'nai5-btn xs',
-            title: accounts.accountInfo.endpoint ? `点击刷新账户状态 (${accounts.accountInfo.endpoint})` : '点击刷新账户 Anlas 余额',
-            onClick: accounts.fetchBalance
-          },
-            h(Icon, { name: 'zap', size: 12, style: { color: 'var(--fx-gold)' } }),
-            h('span', null, accounts.loadingBalance
-              ? '...'
-              : (accounts.accountInfo.balanceSupported === false
-                ? (accounts.accountInfo.tier || '中转已连')
-                : (accounts.balance !== null ? `${accounts.balance} Anlas` : 'Anlas')))
-          ),
-          h('button', { type: 'button', className: 'nai5-win-ctrl', title: '收起为悬浮球 (Alt+N)', onClick: () => geo.updateWinMode('minimized') }, h(Icon, { name: 'minus', size: 14 })),
-          h('button', { type: 'button', className: 'nai5-win-ctrl', title: geo.isMaximized ? '还原窗口尺寸' : '最大化窗口', onClick: () => geo.setIsMaximized(m => !m) }, h(Icon, { name: geo.isMaximized ? 'minimize' : 'maximize', size: 13 })),
-          h('button', { type: 'button', className: 'nai5-win-ctrl danger', title: '最小化收起窗口', onClick: () => geo.updateWinMode('minimized') }, h(Icon, { name: 'close', size: 14 }))
+          h('div', { className: 'nai5-win-ctrls-group' },
+            !isMobile && h('button', { type: 'button', className: 'nai5-win-ctrl', title: '收起为悬浮球 (Alt+N)', onClick: () => geo.updateWinMode('minimized') }, h(Icon, { name: 'minus', size: 14 })),
+            !isMobile && h('button', { type: 'button', className: 'nai5-win-ctrl', title: geo.isMaximized ? '还原窗口尺寸' : '最大化窗口', onClick: () => geo.setIsMaximized(m => !m) }, h(Icon, { name: geo.isMaximized ? 'minimize' : 'maximize', size: 13 })),
+            h('button', { type: 'button', className: 'nai5-win-ctrl danger', title: isMobile ? '返回对话' : '最小化收起窗口', 'aria-label': isMobile ? '返回对话' : '最小化收起窗口', onClick: () => geo.updateWinMode('minimized') }, h(Icon, { name: 'close', size: 14 }))
+          )
         )
       ),
 
@@ -1115,6 +1247,8 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
         ...chars,
         bridgeLocks: bridge.bridgeLocks,
         toggleBridgeLock: bridge.toggleBridgeLock,
+        ephemeralActive: bridge.ephemeralActive,
+        clearEphemeralLock: bridge.clearEphemeralLock,
         autoMirrorAgent: bridge.autoMirrorAgent,
         setAutoMirrorAgent: bridge.setAutoMirrorAgent,
         sendToChatComposer,
@@ -1123,7 +1257,7 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
         onOpenAccountSetup: accounts.openConfigureAccount,
         studioConfig,
         width, height, setWidth, setHeight,
-        aspectRatio, pixelTier, setPixelTier,
+        aspectRatio, setAspectRatio, pixelTier, setPixelTier,
         handleTierChange, handleRatioChange,
         seedMode, setSeedMode, seed, setSeed,
         steps, setSteps, cfgScale, setCfgScale,
@@ -1169,6 +1303,7 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
         setPreviewCustomItem: lightbox.setPreviewCustomItem,
         resetZoom: lightbox.resetZoom,
         history: gallery.history,
+        isMobileViewport: isMobile,
         costInfo, isGenerating, handleGenerate, showToast
       }),
 
@@ -1245,6 +1380,7 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
 
     lightbox.activeItem && h(LightboxOverlay, {
       ...lightbox,
+      isMobileViewport: isMobile,
       displayedRecords: gallery.history,
       handleDragStart,
       sendToChatComposer,
@@ -1256,6 +1392,7 @@ function NovelAiFloatingStudio({ CSS_STYLES }) {
       onSendToImg2Img: handleSendToImg2Img,
       onSendToInpaint: handleSendToInpaint,
       copyFullParams,
+      copyToClipboard,
       copyImageToClipboard,
       handleRevealInExplorer,
       handleDeleteImage

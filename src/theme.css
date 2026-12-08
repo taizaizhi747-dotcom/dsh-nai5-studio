@@ -121,8 +121,6 @@
   display: flex;
   flex-direction: column;
   background: var(--fx-window-tint);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--fx-border-outer);
   border-radius: 16px;
   box-shadow: var(--fx-shadow-main), inset 0 1px 0 var(--fx-inner-highlight);
@@ -262,20 +260,19 @@
 .nai5-petal {
   position: absolute;
   top: -24px;
+  will-change: transform;
 }
 
 .nai5-petal.is-maple {
   color: var(--fx-maple);
   opacity: 0.42;
   animation: nai5MapleDrift linear infinite;
-  filter: drop-shadow(0 2px 6px rgba(194, 28, 52, 0.28));
 }
 
 .nai5-petal.is-snow {
   color: var(--fx-snow);
   opacity: 0.36;
   animation: nai5SnowDrift linear infinite;
-  filter: drop-shadow(0 0 4px rgba(108, 199, 255, 0.35));
 }
 
 @keyframes nai5MapleDrift {
@@ -300,23 +297,21 @@
 .nai5-resize-se { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; z-index: 31; }
 .nai5-resize-sw { position: absolute; left: 0; bottom: 0; width: 16px; height: 16px; cursor: nesw-resize; z-index: 31; }
 
-/* ---------- 5. 顶部和式毛玻璃标题栏与和风朱印 ---------- */
+/* ---------- 5. 顶部和式标题栏与和风朱印 (Centered 3-Zone Grid, Zero Nested Backdrop Blur) ---------- */
 .nai5-win-header {
   position: relative;
   z-index: 60;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  height: 48px;
+  height: 50px;
   padding: 0 14px;
   background: var(--fx-glass-header);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border-bottom: 1px solid var(--fx-border-card);
   box-shadow: 0 1px 0 rgba(214, 182, 124, 0.14);
   cursor: move;
   flex: none;
-  gap: 8px;
+  gap: 10px;
 }
 
 /* 霜刃水引装饰线 (Ice-Gold-Crimson Edge Line) */
@@ -383,7 +378,7 @@
   }
 }
 
-/* 顶部中段切换器 */
+/* 顶部中段切换器 (Inset Pill Capsule) */
 .nai5-seg-nav {
   display: flex;
   align-items: center;
@@ -391,8 +386,7 @@
   padding: 3px;
   background: var(--fx-glass-input);
   border: 1px solid var(--fx-border-card);
-  border-radius: 10px;
-  backdrop-filter: blur(12px);
+  border-radius: 999px;
 }
 
 .nai5-seg-btn {
@@ -400,7 +394,7 @@
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 7px;
+  border-radius: 999px;
   border: none;
   background: transparent;
   color: var(--fx-text-secondary);
@@ -423,11 +417,72 @@
   box-shadow: 0 4px 14px -4px rgba(194, 28, 52, 0.72), inset 0 1px 0 rgba(255, 242, 220, 0.34);
 }
 
+.nai5-seg-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  line-height: 1.5;
+}
+
+.nai5-seg-btn.active .nai5-seg-badge {
+  background: rgba(255, 255, 255, 0.24);
+}
+
 .nai5-win-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-self: end;
+  gap: 7px;
   flex: none;
+}
+
+.nai5-header-pill-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: var(--fx-glass-input);
+  border: 1px solid var(--fx-border-card);
+  box-shadow: inset 0 1px 0 var(--fx-inner-highlight);
+}
+
+.nai5-header-pill-group > .nai5-btn,
+.nai5-header-pill-group .nai5-account-btn,
+.nai5-header-pill-group .nai5-scene-wrap > .nai5-btn {
+  border-radius: 999px;
+  height: 24px;
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.nai5-header-pill-group .nai5-header-icon-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.nai5-header-divider {
+  width: 1px;
+  height: 13px;
+  background: var(--fx-border-card);
+  margin: 0 1px;
+  flex: none;
+}
+
+.nai5-win-ctrls-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+  padding-left: 6px;
+  border-left: 1px solid var(--fx-border-subtle);
 }
 
 .nai5-win-ctrl {
@@ -529,11 +584,13 @@
   flex: none;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  padding: 8px var(--fx-pad) 6px;
-  border-bottom: 1px solid var(--fx-border-subtle);
-  background: var(--fx-glass-header);
-  backdrop-filter: blur(12px);
+  gap: 3px;
+  margin: 8px var(--fx-pad) 2px;
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid var(--fx-border-card);
+  background: var(--fx-glass-input);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .nai5-insp-tab {
@@ -542,7 +599,7 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 6px 8px;
+  padding: 5.5px 8px;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
@@ -563,7 +620,7 @@
   background: var(--fx-glass-card);
   border-color: rgba(224, 40, 79, 0.42);
   color: var(--fx-crimson-soft);
-  box-shadow: 0 3px 10px -4px rgba(216, 31, 67, 0.35), inset 0 1px 0 var(--fx-inner-highlight);
+  box-shadow: 0 3px 10px -4px rgba(216, 31, 67, 0.32), inset 0 1px 0 var(--fx-inner-highlight);
 }
 
 .nai5-tab-badge {
@@ -601,9 +658,7 @@
   padding: 9px var(--fx-pad) 11px;
   border-top: 1px solid var(--fx-border-card);
   background: var(--fx-glass-header);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: 0 -8px 24px -14px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 -8px 24px -14px rgba(0, 0, 0, 0.25);
 }
 
 .nai5-quick-chips {
@@ -648,6 +703,16 @@
   font-size: 13px !important;
   border-radius: 10px !important;
   justify-content: space-between !important;
+}
+
+.nai5-cta-kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 245, 248, 0.85);
 }
 
 .nai5-cta-cost {
@@ -756,10 +821,9 @@
   gap: 10px;
   flex-wrap: wrap;
   padding: 6px 10px;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--fx-glass-card);
   border: 1px solid var(--fx-border-card);
-  backdrop-filter: blur(12px);
 }
 
 .nai-subbar-slider {
@@ -778,26 +842,32 @@
   position: relative;
   flex: 1;
   min-height: 0;
-  border-radius: 12px;
-  background: var(--fx-glass-input);
-  border: 1px solid var(--fx-border-card);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(8, 16, 26, 0.26) 55%, rgba(108, 199, 255, 0.05) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding: 10px;
-  box-shadow: inset 0 1px 0 var(--fx-inner-highlight);
+  padding: 8px;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.12), inset 0 1px 0 var(--fx-inner-highlight);
+}
+
+.nai5-theme-light .nai5-stage-viewport {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, rgba(242, 248, 255, 0.12) 55%, rgba(255, 255, 255, 0.20) 100%);
+  border-color: rgba(255, 255, 255, 0.56);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 0 24px rgba(255, 255, 255, 0.12);
 }
 
 .nai5-stage-viewport::before,
 .nai5-stage-viewport::after {
   content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   pointer-events: none;
   z-index: 2;
-  opacity: 0.72;
+  opacity: 0.52;
 }
 
 .nai5-stage-viewport::before {
@@ -822,15 +892,16 @@
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: 8px;
-  filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.45));
+  border-radius: 10px;
+  box-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
   cursor: zoom-in;
   display: block;
-  transition: transform 0.18s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
 
 .nai5-stage-img:hover {
   transform: scale(1.008);
+  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--fx-border-gold);
 }
 
 .nai5-stage-empty {
@@ -891,20 +962,18 @@
   color: var(--fx-crimson-soft);
 }
 
-/* 磨砂毛玻璃卡片 + 和式花菱纹理细节 */
+/* 卡片与输入槽 (去除内部嵌套 backdrop-filter 以保持 120fps 顺滑体验) */
 .nai5-card {
   position: relative;
   background: var(--fx-glass-card);
-  backdrop-filter: blur(16px) saturate(155%);
-  -webkit-backdrop-filter: blur(16px) saturate(155%);
   border: 1px solid var(--fx-border-card);
-  border-radius: 12px;
+  border-radius: 13px;
   padding: var(--fx-card-pad);
   display: flex;
   flex-direction: column;
   gap: 8px;
   box-shadow:
-    0 10px 28px -18px rgba(0, 0, 0, 0.35),
+    0 10px 28px -18px rgba(0, 0, 0, 0.30),
     inset 0 1px 0 var(--fx-inner-highlight);
   transition: background 0.18s ease, border-color 0.18s ease;
 }
@@ -912,6 +981,15 @@
 .nai5-card:hover {
   background: var(--fx-glass-card-hover);
   border-color: rgba(224, 40, 79, 0.24);
+}
+
+.nai5-card.is-presets-card {
+  padding: 9px 11px;
+}
+
+.nai5-card.is-prompt-card {
+  flex: 1 1 168px;
+  min-height: 152px;
 }
 
 .nai5-label-bar {
@@ -931,6 +1009,17 @@
   color: var(--fx-text-primary);
 }
 
+.nai5-prompt-count {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(214, 182, 124, 0.14);
+  border: 1px solid var(--fx-border-card);
+  color: var(--fx-text-secondary);
+}
+
 /* 日式武田菱 (Hishi) 金红双色微章 */
 .nai5-label-title::before {
   content: '';
@@ -947,9 +1036,9 @@
 .nai5-select {
   width: 100%;
   background: var(--fx-glass-input);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--fx-border-card);
-  border-radius: 8px;
+  border-radius: 9px;
+  box-shadow: inset 0 1px 2.5px rgba(0, 0, 0, 0.12);
   color: var(--fx-text-primary);
   font-size: 12px;
   padding: 7px 10px;
@@ -1037,6 +1126,12 @@
 
 .nai5-btn.ghost:hover {
   background: rgba(224, 40, 79, 0.10);
+  color: var(--fx-text-primary);
+}
+
+.nai5-btn.is-subtle-active {
+  border-color: var(--fx-border-gold);
+  background: rgba(214, 182, 124, 0.16);
   color: var(--fx-text-primary);
 }
 
@@ -1634,7 +1729,7 @@
   box-shadow: 0 0 8px rgba(224, 40, 79, 0.6);
 }
 
-/* ---------- 全屏灯箱 (强制深色暗房高对比度按钮，解决浅色系统下看不见按钮问题) ---------- */
+/* ---------- 全屏暗房灯箱 (Cinema Liquid Glass + Context Menu) ---------- */
 .nai5-lightbox-overlay {
   position: fixed;
   top: var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-height, 36px));
@@ -1642,9 +1737,10 @@
   right: 0;
   bottom: 0;
   background:
-    radial-gradient(900px 500px at 50% 0%, rgba(108, 199, 255, 0.10), transparent 65%),
-    rgba(6, 12, 19, 0.94);
-  backdrop-filter: blur(22px);
+    radial-gradient(1100px 640px at 50% 42%, rgba(28, 42, 62, 0.34), transparent 70%),
+    rgba(6, 10, 17, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   z-index: 999999;
   display: flex;
   flex-direction: column;
@@ -1654,17 +1750,16 @@
 }
 
 .nai5-lightbox-overlay .nai5-btn {
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(214, 182, 124, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #eff5fa;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  border-radius: 9px;
 }
 
 .nai5-lightbox-overlay .nai5-btn:hover:not(:disabled) {
-  background: rgba(212, 36, 61, 0.28);
-  border-color: #d6b67c;
+  background: rgba(212, 36, 61, 0.24);
+  border-color: rgba(214, 182, 124, 0.56);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(194, 28, 52, 0.45);
 }
 
 .nai5-lightbox-overlay .nai5-btn.primary {
@@ -1673,35 +1768,479 @@
   color: #ffffff;
 }
 
+.nai5-lightbox-topbar {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.nai5-lb-island {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  max-width: 100%;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 21, 34, 0.72) 52%, rgba(108, 199, 255, 0.09) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 14px 36px -12px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+.nai5-lb-identity {
+  min-width: 0;
+  max-width: 58vw;
+}
+
+.nai5-lb-counter {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f3d299;
+  background: rgba(200, 35, 55, 0.28);
+  border: 1px solid rgba(214, 182, 124, 0.45);
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.nai5-lb-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nai5-lb-specs {
+  font-size: 11px;
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  white-space: nowrap;
+}
+
+.nai5-lb-seed-chip {
+  flex: none;
+  border: 1px solid rgba(214, 182, 124, 0.30);
+  background: rgba(214, 182, 124, 0.12);
+  color: #f3d299;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.nai5-lb-seed-chip:hover {
+  background: rgba(212, 36, 61, 0.26);
+  border-color: #d6b67c;
+  color: #ffffff;
+}
+
+.nai5-lb-controls {
+  gap: 4px;
+  padding: 4px 7px;
+  flex: none;
+}
+
+.nai5-lb-icon-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.14s ease;
+  flex: none;
+}
+
+.nai5-lb-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.nai5-lb-icon-btn.is-active {
+  background: rgba(212, 36, 61, 0.34);
+  border-color: rgba(214, 182, 124, 0.55);
+  color: #ffffff;
+}
+
+.nai5-lb-icon-btn.is-fav-active {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.nai5-lb-icon-btn.is-danger:hover {
+  background: rgba(212, 36, 61, 0.32);
+  border-color: rgba(248, 113, 113, 0.52);
+  color: #fecaca;
+}
+
+.nai5-lb-zoom-readout {
+  min-width: 46px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.nai5-lb-zoom-readout:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.nai5-lb-divider {
+  width: 1px;
+  height: 15px;
+  background: rgba(255, 255, 255, 0.16);
+  margin: 0 2px;
+  flex: none;
+}
+
+.nai5-lightbox-canvas {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nai5-lb-stage-frame {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nai5-lb-img-thumb,
+.nai5-lb-img-full {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  display: block;
+}
+
+.nai5-lb-img-thumb {
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.85);
+  transition: opacity 0.22s ease-out;
+}
+
+.nai5-lb-img-full {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+.nai5-lb-loading-badge {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 18, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #eff5fa;
+  font-size: 10.5px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .nai5-lightbox-nav-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
   width: 44px;
-  height: 76px;
-  border-radius: 12px;
-  background: rgba(9, 17, 26, 0.84);
-  border: 1px solid rgba(214, 182, 124, 0.34);
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.14) 0%, rgba(12, 21, 34, 0.74) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   z-index: 15;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 12px 28px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   transition: all 0.16s ease;
 }
 
 .nai5-lightbox-nav-arrow:hover {
   background: linear-gradient(135deg, rgba(212, 36, 61, 0.88), rgba(143, 16, 36, 0.92));
   border-color: #d6b67c;
-  transform: translateY(-50%) scale(1.06);
+  transform: translateY(-50%) scale(1.07);
   box-shadow: 0 12px 32px rgba(194, 28, 52, 0.6);
 }
 
 .nai5-lightbox-nav-arrow.prev { left: 20px; }
 .nai5-lightbox-nav-arrow.next { right: 20px; }
+
+.nai5-lightbox-inspector {
+  position: absolute;
+  top: 66px;
+  right: 18px;
+  bottom: 82px;
+  width: 356px;
+  border-radius: 18px;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.10) 0%, rgba(11, 20, 32, 0.86) 52%, rgba(108, 199, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.26), 0 24px 60px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 25;
+  color: #eff5fa;
+  user-select: text;
+}
+
+.nai5-lb-insp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.nai5-lb-insp-head strong {
+  font-size: 13px;
+  color: #f3d299;
+}
+
+.nai5-lb-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.nai5-lb-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  min-width: 0;
+}
+
+.nai5-lb-meta-cell.is-clickable {
+  cursor: pointer;
+}
+
+.nai5-lb-meta-cell.is-clickable:hover {
+  border-color: rgba(214, 182, 124, 0.5);
+  background: rgba(212, 36, 61, 0.16);
+}
+
+.nai5-lb-meta-cell span {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.nai5-lb-meta-cell strong {
+  font-size: 11px;
+  color: #f1f5f9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nai5-lb-insp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(8, 15, 25, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.nai5-lb-insp-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nai5-lb-insp-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  max-height: 145px;
+  overflow-y: auto;
+  word-break: break-word;
+  user-select: text;
+}
+
+.nai5-lightbox-bottombar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.nai5-lb-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  max-width: 100%;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 21, 34, 0.76) 52%, rgba(108, 199, 255, 0.09) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 18px 46px -12px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+.nai5-lb-dock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.nai5-lb-pop-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.nai5-lb-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  width: 214px;
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(10, 18, 30, 0.90) 56%, rgba(108, 199, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.26), 0 22px 54px rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 60;
+}
+
+.nai5-lb-ctx-menu {
+  position: fixed;
+  z-index: 1000010;
+  width: 248px;
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(10, 18, 30, 0.90) 56%, rgba(108, 199, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 24px 60px rgba(0, 0, 0, 0.80);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: fxHudSlideUp 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nai5-lb-ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6.5px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #eff5fa;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.nai5-lb-ctx-item:hover {
+  background: rgba(212, 36, 61, 0.24);
+  border-color: rgba(214, 182, 124, 0.32);
+  color: #ffffff;
+}
+
+.nai5-lb-ctx-item.is-danger {
+  color: #fda4af;
+}
+
+.nai5-lb-ctx-item.is-danger:hover {
+  background: rgba(212, 36, 61, 0.34);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #ffffff;
+}
+
+.nai5-lb-ctx-item > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nai5-lb-ctx-shortcut {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  color: #94a3b8;
+  max-width: 82px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nai5-lb-ctx-sep {
+  height: 1px;
+  margin: 3px 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
 
 /* ---------- 14. 滚动条 ---------- */
 .nai5-col-left::-webkit-scrollbar,
@@ -1836,6 +2375,12 @@
   font-weight: 600;
 }
 
+.nai5-lock-chip.active.is-ephemeral {
+  background: rgba(214, 182, 124, 0.18);
+  border-color: var(--fx-gold);
+  color: var(--fx-text-primary);
+}
+
 /* ==================== CODEX EXPLORER & TAG BROWSER ==================== */
 .nai5-codex-categories {
   display: flex;
@@ -1897,11 +2442,10 @@
 }
 .nai5-codex-card {
   padding: 12px 14px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--fx-glass-card);
   border: 1px solid var(--fx-border-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  contain: layout paint;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2463,19 +3007,20 @@
 .nai-compare-badge.is-left { left: 8px; }
 .nai-compare-badge.is-right { right: 8px; }
 
-/* ---------- Single-Row Glass Action Dock & Popovers ---------- */
+/* ---------- Single-Row Aligned Glass Action Dock & Popovers ---------- */
 .nai-action-dock {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  align-self: stretch;
   gap: 8px;
-  padding: 6px 9px;
-  border-radius: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
   background: var(--fx-glass-card);
   border: 1px solid var(--fx-border-card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--fx-inner-highlight);
   position: relative;
   z-index: 30;
 }
@@ -2644,6 +3189,47 @@
 .nai-ref-hint {
   font-size: 10.5px;
   color: var(--fx-crimson-soft);
+}
+
+.nai-ref-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nai-ref-outfit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--fx-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.nai-ref-outfit-toggle input[type="checkbox"] {
+  accent-color: var(--fx-crimson);
+  margin: 0;
+}
+
+.nai-ref-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.nai-ref-num-input {
+  width: 52px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  border: 1px solid var(--fx-border-card);
+  background: var(--fx-glass-popover);
+  color: var(--fx-text-primary);
+  font-size: 10.5px;
+  text-align: right;
 }
 
 .nai-ref-empty {
@@ -3041,6 +3627,422 @@
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* ---------- 18. Mobile Viewport Adaptation (<= 820px / .is-mobile) ---------- */
+.nai5-mobile-wb-switch {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--fx-glass-header);
+  border-bottom: 1px solid var(--fx-border-card);
+}
+
+.nai5-mobile-wb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-border-card);
+  background: var(--fx-glass-input);
+  color: var(--fx-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nai5-mobile-wb-btn.active {
+  background: linear-gradient(135deg, var(--fx-crimson) 0%, var(--fx-crimson-deep) 100%);
+  border-color: rgba(214, 182, 124, 0.55);
+  color: #ffffff;
+}
+
+.nai5-floating-window.is-mobile {
+  border-radius: 0 !important;
+  border: none !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.nai5-floating-window.is-mobile .nai5-win-header {
+  display: flex;
+  justify-content: space-between;
+  height: auto;
+  min-height: 44px;
+  padding: max(6px, env(safe-area-inset-top, 0px)) 10px 6px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  cursor: default;
+}
+
+.nai5-floating-window.is-mobile .nai5-brand-sub {
+  display: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-win-actions {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.nai5-floating-window.is-mobile .nai5-win-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-seg-nav {
+  order: 3;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-seg-btn {
+  flex: 1;
+  justify-content: center;
+  padding: 5px 8px;
+  font-size: 11.5px;
+}
+
+/* Mobile Compact Floating Orb FAB */
+.nai5-orb-wrapper.is-mobile {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.nai5-orb-wrapper.is-mobile .nai5-floating-orb {
+  padding: 5px 10px 5px 5px;
+  gap: 6px;
+  touch-action: none;
+  box-shadow: 0 10px 26px -8px rgba(194, 28, 52, 0.55), var(--fx-shadow-main);
+}
+
+.nai5-orb-wrapper.is-mobile .nai5-orb-avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.nai5-workbench-body.is-mobile {
+  flex-direction: column;
+}
+
+.nai5-workbench-body.is-mobile .nai5-inspector {
+  width: 100% !important;
+  min-width: 0 !important;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.nai5-workbench-body.is-mobile .nai5-stage-col {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.nai-inpaint-canvas {
+  touch-action: none;
+}
+
+.nai5-workbench-body.is-mobile .nai-action-dock {
+  width: 100%;
+  align-self: stretch;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nai5-workbench-body.is-mobile .nai-action-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.nai5-workbench-body.is-mobile .nai-popover-up,
+.nai5-floating-window.is-mobile .nai-popover-up {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  width: auto !important;
+  max-width: none !important;
+  max-height: 68dvh;
+  overflow-y: auto;
+  z-index: 400;
+}
+
+.nai5-floating-window.is-mobile .nai5-gallery-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.nai5-floating-window.is-mobile .nai5-gallery-wrap {
+  padding: 10px;
+  gap: 10px;
+}
+
+.nai5-floating-window.is-mobile .nai5-char-pills-row:not(.is-expanded) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.nai5-floating-window.is-mobile .nai5-char-pills-row:not(.is-expanded)::-webkit-scrollbar {
+  display: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-char-pills-row:not(.is-expanded) > button {
+  flex: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-gallery-filters-row > select {
+  flex: 1 1 110px;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+.nai5-floating-window.is-mobile .nai5-codex-grid {
+  grid-template-columns: 1fr !important;
+}
+
+.nai5-floating-window.is-mobile .nai5-codex-categories {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.nai5-floating-window.is-mobile .nai5-codex-categories::-webkit-scrollbar {
+  display: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-codex-cat-pill {
+  flex: none;
+}
+
+.nai5-floating-window.is-mobile .nai-ref-list {
+  grid-template-columns: 1fr !important;
+}
+
+.nai5-floating-window.is-mobile .nai5-scene-popover,
+.nai5-floating-window.is-mobile .nai5-account-popover {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  top: max(54px, env(safe-area-inset-top, 0px));
+  width: auto !important;
+  max-width: calc(100vw - 20px);
+  max-height: 78dvh;
+  overflow-y: auto;
+}
+
+@media (hover: none) {
+  .nai5-gallery-hover-dock {
+    display: none !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .nai5-floating-window.is-mobile .nai5-input,
+  .nai5-floating-window.is-mobile .nai5-textarea,
+  .nai5-floating-window.is-mobile .nai5-select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 820px) {
+  .nai5-toast-pill {
+    left: 12px;
+    right: 12px;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+  }
+  .nai5-lightbox-overlay {
+    top: 0 !important;
+  }
+  .nai5-mobile-hide {
+    display: none !important;
+  }
+  .nai5-lightbox-topbar {
+    top: max(8px, env(safe-area-inset-top, 0px)) !important;
+    left: 10px !important;
+    right: 10px !important;
+    gap: 6px;
+  }
+  .nai5-lb-identity {
+    max-width: 48vw;
+    padding: 4px 8px;
+  }
+  .nai5-lb-controls {
+    padding: 3px 6px;
+  }
+  .nai5-lightbox-nav-arrow {
+    width: 34px;
+    height: 34px;
+  }
+  .nai5-lightbox-nav-arrow.prev { left: 10px; }
+  .nai5-lightbox-nav-arrow.next { right: 10px; }
+  .nai5-lightbox-inspector {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-height: 62dvh;
+    border-left: none !important;
+    border-top: 1px solid rgba(214, 182, 124, 0.32) !important;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .nai5-lightbox-bottombar {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .nai5-lb-dock {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .nai5-lb-dock::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---------- 19. Liquid Glass Material Optics ([data-material="liquid"], Static Optical Angles & Zero Nested Blur) ---------- */
+.nai5-floating-window[data-material="liquid"].nai5-theme-light {
+  --fx-lg-studio-bg: linear-gradient(138deg, rgba(255, 255, 255, 0.62) 0%, rgba(244, 249, 255, 0.38) 52%, rgba(255, 255, 255, 0.52) 100%);
+  --fx-lg-studio-card:
+    radial-gradient(110% 70% at 30% 0%, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.66) 0%, rgba(246, 250, 255, 0.44) 54%, rgba(255, 255, 255, 0.58) 100%);
+  --fx-lg-studio-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 1px 0 1px rgba(255, 255, 255, 0.58),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.38),
+    inset -1px 0 1.5px rgba(214, 182, 124, 0.22);
+  --fx-lg-studio-border: rgba(255, 255, 255, 0.68);
+  --fx-lg-studio-filter: blur(18px) saturate(185%);
+}
+
+.nai5-floating-window[data-material="liquid"].nai5-theme-dark {
+  --fx-lg-studio-bg: linear-gradient(138deg, rgba(255, 255, 255, 0.11) 0%, rgba(10, 19, 30, 0.48) 50%, rgba(108, 199, 255, 0.10) 100%);
+  --fx-lg-studio-card:
+    radial-gradient(110% 70% at 30% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.10) 0%, rgba(12, 22, 35, 0.52) 54%, rgba(108, 199, 255, 0.08) 100%);
+  --fx-lg-studio-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 1px 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px rgba(108, 199, 255, 0.16),
+    inset -1px 0 1.5px rgba(214, 182, 124, 0.14);
+  --fx-lg-studio-border: rgba(255, 255, 255, 0.24);
+  --fx-lg-studio-filter: blur(18px) saturate(185%);
+}
+
+.nai5-floating-window[data-material="liquid"] {
+  border-radius: 22px;
+  border: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim), 0 32px 84px -18px rgba(2, 8, 18, 0.56);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-win-header {
+  background: var(--fx-lg-studio-bg);
+  border-bottom: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-card {
+  border-radius: 16px;
+  background: var(--fx-lg-studio-card);
+  border: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim), 0 12px 30px -16px rgba(2, 8, 18, 0.22);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-inspector-tabs,
+.nai5-floating-window[data-material="liquid"] .nai5-inspector-footer,
+.nai5-floating-window[data-material="liquid"] .nai5-stage-subbar,
+.nai5-floating-window[data-material="liquid"] .nai-action-dock,
+.nai5-floating-window[data-material="liquid"] .nai5-header-pill-group {
+  background: var(--fx-lg-studio-card);
+  border-color: var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-seg-nav {
+  border-radius: 999px;
+  background: var(--fx-lg-studio-card);
+  border: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-seg-btn {
+  border-radius: 999px;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-btn {
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, box-shadow 0.18s ease, background 0.16s ease;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-scene-popover,
+.nai5-floating-window[data-material="liquid"] .nai5-account-popover,
+.nai5-floating-window[data-material="liquid"] .nai-popover-up,
+.nai5-floating-window[data-material="liquid"] .nai-popover-down,
+.nai5-floating-window[data-material="liquid"] .nai5-popover-menu {
+  border-radius: 18px;
+  border: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim), var(--fx-shadow-main);
+  backdrop-filter: var(--fx-lg-studio-filter);
+  -webkit-backdrop-filter: var(--fx-lg-studio-filter);
+}
+
+.nai5-orb-wrapper[data-material="liquid"].nai5-theme-light .nai5-floating-orb,
+.nai5-orb-wrapper[data-material="liquid"].nai5-theme-light .nai5-orb-hud {
+  background:
+    radial-gradient(100% 80% at 30% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.68) 0%, rgba(244, 249, 255, 0.42) 52%, rgba(255, 255, 255, 0.58) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 2px rgba(255, 255, 255, 0.44),
+    0 16px 38px -12px rgba(15, 28, 46, 0.28);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+}
+
+.nai5-orb-wrapper[data-material="liquid"].nai5-theme-dark .nai5-floating-orb,
+.nai5-orb-wrapper[data-material="liquid"].nai5-theme-dark .nai5-orb-hud {
+  background:
+    radial-gradient(100% 80% at 30% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.14) 0%, rgba(12, 22, 35, 0.56) 52%, rgba(108, 199, 255, 0.14) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.36),
+    inset 0 -2px 2px rgba(108, 199, 255, 0.20),
+    0 18px 42px -12px rgba(1, 5, 12, 0.78);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
 }
 
 

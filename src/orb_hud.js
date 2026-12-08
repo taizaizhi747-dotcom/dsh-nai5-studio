@@ -34,15 +34,18 @@ function OrbCompanionHud({
   isBusyGenerating,
   dragRef,
   balance,
-  accountInfo
+  accountInfo,
+  isMobileViewport = false,
+  material = 'liquid'
 }) {
   return h('div', {
-    className: `nai5-orb-wrapper ${themeClass}`,
+    className: `nai5-orb-wrapper ${themeClass} ${isMobileViewport ? 'is-mobile' : ''}`,
+    'data-material': material,
     style: { right: `${orbPos.right}px`, bottom: `${orbPos.bottom}px` },
-    onMouseEnter: openOrbHud,
-    onMouseLeave: scheduleCloseOrbHud
+    onMouseEnter: isMobileViewport ? undefined : openOrbHud,
+    onMouseLeave: isMobileViewport ? undefined : scheduleCloseOrbHud
   },
-    showOrbHud && h('div', {
+    !isMobileViewport && showOrbHud && h('div', {
       className: 'nai5-orb-hud',
       onClick: e => e.stopPropagation()
     },
@@ -125,7 +128,7 @@ function OrbCompanionHud({
                 setBridgeLocks(prev => {
                   const next = { ...prev, enabled: true, lockSeed: true };
                   try {
-                    localStorage.setItem('dsh_nai5_bridge_locks_v1', JSON.stringify(next));
+                    localStorage.setItem('dsh_nai5_bridge_locks_v2', JSON.stringify(next));
                   } catch (err) {
                     warnSilent('hud.lockSeed', err);
                   }
@@ -162,7 +165,15 @@ function OrbCompanionHud({
             if (p) {
               setSelectedArtistId(p.id);
               setStylePrompt(p.prompt);
-              setBridgeLocks(prev => ({ ...prev, enabled: true, lockStyle: true }));
+              setBridgeLocks(prev => {
+                const next = { ...prev, enabled: true, lockStyle: true };
+                try {
+                  localStorage.setItem('dsh_nai5_bridge_locks_v2', JSON.stringify(next));
+                } catch (err) {
+                  warnSilent('hud.lockStyle', err);
+                }
+                return next;
+              });
               showToast(`对话画风已切至: ${p.name}`);
             }
           }
@@ -189,7 +200,15 @@ function OrbCompanionHud({
               className: `nai5-btn xs ${aspectRatio === r ? 'primary' : ''}`,
               onClick: () => {
                 handleRatioChange(r);
-                setBridgeLocks(prev => ({ ...prev, enabled: true, lockAspect: true }));
+                setBridgeLocks(prev => {
+                  const next = { ...prev, enabled: true, lockAspect: true };
+                  try {
+                    localStorage.setItem('dsh_nai5_bridge_locks_v2', JSON.stringify(next));
+                  } catch (err) {
+                    warnSilent('hud.lockAspect', err);
+                  }
+                  return next;
+                });
               }
             }, r)
           )
@@ -224,6 +243,18 @@ function OrbCompanionHud({
           mode: 'orb',
           startX: e.clientX,
           startY: e.clientY,
+          origRight: orbPos.right,
+          origBottom: orbPos.bottom,
+          moved: false
+        };
+      },
+      onTouchStart: (e) => {
+        const pt = e.touches && e.touches[0];
+        if (!pt) return;
+        dragRef.current = {
+          mode: 'orb',
+          startX: pt.clientX,
+          startY: pt.clientY,
           origRight: orbPos.right,
           origBottom: orbPos.bottom,
           moved: false

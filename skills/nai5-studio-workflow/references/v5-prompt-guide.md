@@ -66,14 +66,24 @@ NovelAI V5 原生支持在 `characterPrompts` 中定义最多 **22** 个独立�
 
 ---
 
-## 5. 双轨漫画工作流
+## 5. 漫画工作流（默认单行本分镜异形拼版 ＋ 分格锁定后期自动嵌字）
 
-- **轨 A（单图多格直出）**：采用 `832×1216`，在全局正向中明确版式（如 `4koma`、`2x2 comic grid` 或方位分栏），需要满版无白边时可附加 `borderless panels, full bleed, edge to edge, no page margins` 及 `-1::white border, page margin::`。
-- **轨 B（独立高清分格 + 自动拼版）**：逐格调用 `generate_image` 生成分格原图（角色特征更稳定），再调用 `stitch_comic` 选择 `4koma`、`grid-2x2`、`manga-classic` 或 `vertical-3` 并传入 `dialogues` 数组自动绘制矢量对白气泡。
+- **默认主线（单行本分镜编排 ＋ 槽位匹配低成本出图 ＋ `stitch_comic` B5 2:3 异形拼版 ＋ `typeset_comic` 锁格嵌字）**：
+  - 第一步按单行本 **4–7 格/页 B5 2:3 竖页**节奏编排建立、互动、特写、停顿与高潮揭示镜头（**严禁未点名「四格 / 4koma」时默认退化成 `grid-2x2` / `4koma` 方格四格漫**），随后按槽位比例逐格调用 `generate_image` 独立直出 ≤1MP 无字单图（宽横格 `1344×768`/`1408×704`/`1216×832`，高竖格 `832×1216`/`768×1344`，中格/插格 `1024×1024`，默认 28 步），保持角色外貌、服装与画风锚点一致。生图提示词**严禁写入任何台词、`Text:` 或 `dialogue`/`text`/`speech` 等诱发字词**——每格必带 `no text` 与 `-3::speech bubble, text, english text, lettering, dialogue ::`，留白改写为 `clean open background space`，全局 UC 必含 `text, english text, garbled text, speech bubble, dialogue, lettering, sound effects, subtitles`。
+  - 第二步全部单格出图后先调用 `stitch_comic(panels, layout, readingOrder, layoutSpec)`（优先 `tankobon-5-drama`、`tankobon-5-story`、`tankobon-5-action` 斜切、`tankobon-6-story`、`tankobon-6-climax` 斜切+内嵌小格、`tankobon-7-epic`、`tankobon-4-focus`、`tankobon-4-lshape`、`tankobon-auto` 或自定义 `layoutSpec`，不传旧版 `dialogues`）完成单行本无字拼版并输出 `panelBoxes`。
+  - 第三步拼版完成后**立即自动调用 `typeset_comic(image, bubbles)`**（推荐传 `panel` 格号＋ `slot` 自动锁格避让），将对白/内心话/旁白/拟声词自动渲染嵌入拼版底图生成 `*_lettered.png`。**最终交付只输出嵌好字的版本，回复中不再写出对话清单**，严格按标准格式交付。
+- **可选方案（仅在用户明确要求单张整页直出时启用）**：采用整页单图直出（常规 `832×1216`，高精上限 `1152×1728`＋`steps: 50`＋`variety: true`，总像素不得超 2,166,784px，切勿超此上限），加 `silent comic, no text` 与满版出血，UC 移除 `multiple views, halftone, screentone`，出图后同样调用 `typeset_comic` 自动嵌字。
 
 ---
 
-## 6. 可选外置配置挂接点
+## 6. 参考图与上下文压缩协同
+
+- **精准参考 (`preciseReferences`)**：在 `nai-diffusion-5-full` / `nai-diffusion-5-curated` / `nai-diffusion-5-full-medium` 上原生支持最多 **16 张**参考图（文生图 / 图生图），支持 `character&style`、`character`、`style`、`costume`、`character_mainoutfit` 与 `character&style_anyoutfit` 类型选择及 `0~5.0` 强度微调；传入 `vibeReferences` 时自动切换至 `nai-diffusion-4-5-full`；若需在 `inpaint` 局部重绘中叠加 `preciseReferences`，需显式选择 `nai-diffusion-4-5-full`。
+- **低水位上下文压缩**：在 DSH 中加载 `cordis.patch.yml` 时，`compaction` 组会在长对话达到低水位阈值后自动精简旧工具回执，同时保留最近成图的 `Prompt:`、`Seed:`、文件路径与 `characterPrompts` 锚点以保持续写连贯性。
+
+---
+
+## 7. 可选外置配置挂接点
 
 无需改动插件代码即可按需扩展工作流能力（默认数据目录为 `~/.dsh/nai5-studio`，可通过 `NAI5_DATA_DIR` 修改）：
 

@@ -225,12 +225,30 @@ function ReferencePanel(props) {
     setVibeReferences,
     preciseReferences = [],
     setPreciseReferences,
-    onUseCurrentCanvas
+    onUseCurrentCanvas,
+    model = 'nai-diffusion-5-full',
+    setModel,
+    genMode = 'txt2img',
+    effort,
+    setEffort,
+    setSteps
   } = props || {};
 
   const fileInputRef = useRef(null);
   const isPrecise = refTab === 'precise';
+  const isV5 = !String(model || '').includes('4-5') && !String(model || '').includes('4.5');
   const activeList = isPrecise ? preciseReferences : vibeReferences;
+  const maxRefs = isPrecise ? 16 : 6;
+  const minStrength = isPrecise && isV5 ? 0 : 0.05;
+  const maxStrength = isPrecise && isV5 ? 5.0 : 1.0;
+
+  const switchToV45 = () => {
+    if (setModel) setModel('nai-diffusion-4-5-full');
+    if (effort === 'medium') {
+      if (setEffort) setEffort('high');
+      if (setSteps) setSteps(28);
+    }
+  };
 
   const updateItem = (idx, patch) => {
     const updater = isPrecise ? setPreciseReferences : setVibeReferences;
@@ -243,7 +261,7 @@ function ReferencePanel(props) {
   };
 
   const addFiles = (files) => {
-    Array.from(files || []).slice(0, isPrecise ? 4 : 6).forEach((file) => {
+    Array.from(files || []).slice(0, maxRefs).forEach((file) => {
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result !== 'string') return;
@@ -251,24 +269,28 @@ function ReferencePanel(props) {
           ? { image: reader.result, name: file.name, type: 'character&style', strength: 1.0, fidelity: 1.0 }
           : { image: reader.result, name: file.name, strength: 0.6, infoExtracted: 1.0 };
         const updater = isPrecise ? setPreciseReferences : setVibeReferences;
-        updater((prev) => [...prev, item].slice(0, isPrecise ? 4 : 6));
+        updater((prev) => [...prev, item].slice(0, maxRefs));
       };
       reader.readAsDataURL(file);
     });
   };
 
+  const hasCostumeOnV45 = isPrecise && !isV5 && preciseReferences.some((r) => r && r.type === 'costume');
+  const isV5Inpaint = isPrecise && isV5 && genMode === 'inpaint';
+  const isV5Vibe = !isPrecise && isV5;
+
   return h('div', { className: 'nai-ref-panel' },
     h('div', { className: 'nai-ref-tabs' },
       h('button', {
         type: 'button',
-        className: 'nai-pill-btn' + (!isPrecise ? ' is-active' : ''),
-        onClick: () => setRefTab('vibe')
-      }, '氛围迁移 Vibe (' + vibeReferences.length + ')'),
-      h('button', {
-        type: 'button',
         className: 'nai-pill-btn' + (isPrecise ? ' is-active' : ''),
         onClick: () => setRefTab('precise')
-      }, '精准参考 V4.5 (' + preciseReferences.length + ')'),
+      }, (isV5 ? '精准参考 V5 (' : '精准参考 V4.5 (') + preciseReferences.length + '/16)'),
+      h('button', {
+        type: 'button',
+        className: 'nai-pill-btn' + (!isPrecise ? ' is-active' : ''),
+        onClick: () => setRefTab('vibe')
+      }, '氛围迁移 Vibe (' + vibeReferences.length + '/6)'),
       h('div', { style: { flex: 1 } }),
       h('button', {
         type: 'button',
@@ -289,50 +311,125 @@ function ReferencePanel(props) {
         onChange: (e) => { addFiles(e.target.files); e.target.value = ''; }
       })
     ),
-    isPrecise ? h('div', { className: 'nai-ref-hint' }, '启用 V4.5 精准参考时将自动切换至 nai-diffusion-4-5-full 多段流上传，并与氛围迁移互斥。') : null,
+    isV5Inpaint ? h('div', { className: 'nai-ref-hint-row' },
+      h('span', { className: 'nai-ref-hint' }, 'NAI V5 局部重绘 (Inpaint) 暂不支持精准参考，请切换至 V4.5 或改用文生图/图生图。'),
+      setModel ? h('button', { type: 'button', className: 'nai-pill-btn', onClick: switchToV45 }, '切换 V4.5') : null
+    ) : null,
+    isV5Vibe ? h('div', { className: 'nai-ref-hint-row' },
+      h('span', { className: 'nai-ref-hint' }, '氛围迁移 Vibe 仅支持 NAI V4.5（生成时将自动切至 V4.5）。'),
+      setModel ? h('button', { type: 'button', className: 'nai-pill-btn', onClick: switchToV45 }, '立即切换 V4.5') : null
+    ) : null,
+    hasCostumeOnV45 ? h('div', { className: 'nai-ref-hint-row' },
+      h('span', { className: 'nai-ref-hint' }, '「仅服装 costume」为 NAI V5 专属参考类型，V4.5 下请改选其他类型或切回 V5。')
+    ) : null,
+    isPrecise && !isV5Inpaint ? h('div', { className: 'nai-ref-hint' },
+      isV5
+        ? 'NAI V5 原生精准参考：支持 0–5 强度、最多 16 张、服装参考与优先相同服装（与氛围迁移互斥）。'
+        : 'NAI V4.5 精准参考：支持 0–1 强度与还原度微调（与氛围迁移互斥）。'
+    ) : null,
     activeList.length === 0
       ? h('div', { className: 'nai-ref-empty' }, '暂无参考图。上传本地参考图或点击「抓当前成图」，即可微调迁移强度与提取率。')
       : h('div', { className: 'nai-ref-list' },
-          activeList.map((ref, idx) =>
-            h('div', { key: idx, className: 'nai-ref-card' },
+          activeList.map((ref, idx) => {
+            const refType = ref.type || 'character&style';
+            const rawStrength = Number(ref.strength ?? (isPrecise ? 1.0 : 0.6));
+            const displayStrength = Math.max(minStrength, Math.min(maxStrength, Number.isNaN(rawStrength) ? 1.0 : rawStrength));
+            const supportsOutfitToggle = isPrecise && isV5 && (
+              refType === 'character' ||
+              refType === 'character_mainoutfit' ||
+              refType === 'character&style' ||
+              refType === 'character&style_anyoutfit'
+            );
+            const outfitPriorityChecked = refType === 'character_mainoutfit' || refType === 'character&style';
+            const toggleOutfitPriority = (checked) => {
+              if (refType === 'character' || refType === 'character_mainoutfit') {
+                updateItem(idx, { type: checked ? 'character_mainoutfit' : 'character' });
+              } else if (refType === 'character&style' || refType === 'character&style_anyoutfit') {
+                updateItem(idx, { type: checked ? 'character&style' : 'character&style_anyoutfit' });
+              }
+            };
+
+            return h('div', { key: idx, className: 'nai-ref-card' },
               h('img', { src: ref.image, className: 'nai-ref-thumb', alt: ref.name || 'ref' }),
               h('div', { className: 'nai-ref-controls' },
                 isPrecise
                   ? h('select', {
                       className: 'nai-select-mini',
-                      value: ref.type || 'character&style',
+                      value: refType,
                       onChange: (e) => updateItem(idx, { type: e.target.value })
                     },
-                      h('option', { value: 'character&style' }, '角色 + 画风'),
-                      h('option', { value: 'character' }, '仅角色'),
-                      h('option', { value: 'style' }, '仅画风')
+                      isV5
+                        ? h(React.Fragment, null,
+                            h('option', { value: 'character&style' }, '角色 + 画风 (含服装)'),
+                            h('option', { value: 'character&style_anyoutfit' }, '角色 + 画风 (自由服装)'),
+                            h('option', { value: 'character' }, '仅角色 (自由服装)'),
+                            h('option', { value: 'character_mainoutfit' }, '仅角色 (优先相同服装)'),
+                            h('option', { value: 'style' }, '仅画风'),
+                            h('option', { value: 'costume' }, '服装参考 (V5 专属)')
+                          )
+                        : h(React.Fragment, null,
+                            h('option', { value: 'character&style' }, '角色 + 画风'),
+                            h('option', { value: 'character' }, '仅角色'),
+                            h('option', { value: 'style' }, '仅画风'),
+                            refType === 'costume' ? h('option', { value: 'costume', disabled: true }, '服装参考 (需 V5)') : null,
+                            refType === 'character_mainoutfit' ? h('option', { value: 'character_mainoutfit' }, '仅角色 (优先相同服装 → 角色)') : null,
+                            refType === 'character&style_anyoutfit' ? h('option', { value: 'character&style_anyoutfit' }, '角色 + 画风 (自由服装 → 角色+画风)') : null
+                          )
+                    )
+                  : null,
+                supportsOutfitToggle
+                  ? h('label', { className: 'nai-ref-outfit-toggle' },
+                      h('input', {
+                        type: 'checkbox',
+                        checked: outfitPriorityChecked,
+                        onChange: (e) => toggleOutfitPriority(e.target.checked)
+                      }),
+                      h('span', null, '优先相同服装')
                     )
                   : null,
                 h('label', { className: 'nai-ref-slider' },
-                  h('span', null, '参考强度 ' + Number(ref.strength ?? 0.6).toFixed(2)),
+                  h('span', { className: 'nai-ref-slider-head' },
+                    h('span', null, '参考强度 ' + displayStrength.toFixed(2)),
+                    h('input', {
+                      type: 'number',
+                      className: 'nai-ref-num-input',
+                      min: minStrength,
+                      max: maxStrength,
+                      step: 0.05,
+                      value: displayStrength,
+                      onChange: (e) => {
+                        const v = parseFloat(e.target.value);
+                        if (!Number.isNaN(v)) {
+                          updateItem(idx, { strength: Math.round(Math.max(minStrength, Math.min(maxStrength, v)) * 100) / 100 });
+                        }
+                      }
+                    })
+                  ),
                   h('input', {
                     type: 'range',
-                    min: 0.05,
-                    max: 1.0,
+                    min: minStrength,
+                    max: maxStrength,
                     step: 0.05,
-                    value: ref.strength ?? (isPrecise ? 1.0 : 0.6),
+                    value: displayStrength,
                     onChange: (e) => updateItem(idx, { strength: Number(e.target.value) })
                   })
                 ),
-                h('label', { className: 'nai-ref-slider' },
-                  h('span', null, (isPrecise ? '还原度 ' : '信息提取 ') + Number(isPrecise ? (ref.fidelity ?? 1) : (ref.infoExtracted ?? 1)).toFixed(2)),
-                  h('input', {
-                    type: 'range',
-                    min: 0.05,
-                    max: 1.0,
-                    step: 0.05,
-                    value: isPrecise ? (ref.fidelity ?? 1.0) : (ref.infoExtracted ?? 1.0),
-                    onChange: (e) => updateItem(
-                      idx,
-                      isPrecise ? { fidelity: Number(e.target.value) } : { infoExtracted: Number(e.target.value) }
+                !(isPrecise && isV5)
+                  ? h('label', { className: 'nai-ref-slider' },
+                      h('span', null, (isPrecise ? '还原度 ' : '信息提取 ') + Number(isPrecise ? (ref.fidelity ?? 1) : (ref.infoExtracted ?? 1)).toFixed(2)),
+                      h('input', {
+                        type: 'range',
+                        min: 0.05,
+                        max: 1.0,
+                        step: 0.05,
+                        value: isPrecise ? (ref.fidelity ?? 1.0) : (ref.infoExtracted ?? 1.0),
+                        onChange: (e) => updateItem(
+                          idx,
+                          isPrecise ? { fidelity: Number(e.target.value) } : { infoExtracted: Number(e.target.value) }
+                        )
+                      })
                     )
-                  })
-                )
+                  : null
               ),
               h('button', {
                 type: 'button',
@@ -340,8 +437,8 @@ function ReferencePanel(props) {
                 onClick: () => removeItem(idx),
                 title: '移除参考图'
               }, '✕')
-            )
-          )
+            );
+          })
         )
   );
 }

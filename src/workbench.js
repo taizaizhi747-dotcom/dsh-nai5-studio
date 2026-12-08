@@ -11,6 +11,8 @@ function StudioWorkbench({
   setMainColSplitX,
   bridgeLocks,
   toggleBridgeLock,
+  ephemeralActive = false,
+  clearEphemeralLock,
   autoMirrorAgent,
   setAutoMirrorAgent,
   sendToChatComposer,
@@ -23,6 +25,7 @@ function StudioWorkbench({
   setWidth,
   setHeight,
   aspectRatio,
+  setAspectRatio,
   pixelTier,
   setPixelTier,
   handleTierChange,
@@ -136,17 +139,38 @@ function StudioWorkbench({
   resetZoom,
   history,
   setLatestImage,
+  isMobileViewport = false,
   costInfo,
   isGenerating,
   handleGenerate,
   showToast
 }) {
   const [inspectorTab, setInspectorTab] = useState('prompt'); // 'prompt' | 'chars' | 'params'
+  const [mobilePane, setMobilePane] = useState('editor'); // 'editor' | 'stage'
   const [styleUcTab, setStyleUcTab] = useState('uc'); // 'uc' | 'style'
+  const [ucExpanded, setUcExpanded] = useState(true);
   const [showPromptMenu, setShowPromptMenu] = useState(false);
   const [showFilmstrip, setShowFilmstrip] = useState(true);
   const promptMenuRef = useRef(null);
   const modeFileRef = useRef(null);
+  const prevMobileGenRef = useRef(Boolean(isGenerating));
+  const lastMobileImageKeyRef = useRef(latestImage ? `${latestImage.source_path || latestImage.filePath || ''}:${latestImage.seed || ''}` : '');
+
+  const positiveTagCount = React.useMemo(
+    () => String(positivePrompt || '').split(',').map(s => s.trim()).filter(Boolean).length,
+    [positivePrompt]
+  );
+
+  useEffect(() => {
+    const started = !prevMobileGenRef.current && Boolean(isGenerating);
+    prevMobileGenRef.current = Boolean(isGenerating);
+    const imgKey = latestImage ? `${latestImage.source_path || latestImage.filePath || ''}:${latestImage.seed || ''}` : '';
+    const imageChanged = Boolean(imgKey && imgKey !== lastMobileImageKeyRef.current);
+    lastMobileImageKeyRef.current = imgKey;
+    if (isMobileViewport && (started || imageChanged)) {
+      setMobilePane('stage');
+    }
+  }, [isMobileViewport, isGenerating, latestImage]);
 
   useEffect(() => {
     if (!showPromptMenu) return;
@@ -167,7 +191,9 @@ function StudioWorkbench({
     const curH = Number(height) || 1216;
     setWidth(curH);
     setHeight(curW);
-    setPixelTier('custom');
+    const detected = detectAspectAndTier(curH, curW);
+    if (setAspectRatio) setAspectRatio(detected.aspectRatio);
+    setPixelTier(detected.pixelTier);
   };
 
   const toggleQuickEffort = () => {
@@ -285,12 +311,13 @@ function StudioWorkbench({
       })
     ),
 
-    // Positive Prompt Card (4 crisp header actions + overflow popover)
-    h('div', { className: 'nai5-card', style: { flex: 'none' } },
+    // Positive Prompt Card (flex-fills remaining inspector height cleanly)
+    h('div', { className: 'nai5-card is-prompt-card' },
       h('div', { className: 'nai5-label-bar' },
         h('span', { className: 'nai5-label-title' },
           h(Icon, { name: 'sparkles', size: 13, style: { color: 'var(--fx-crimson-soft)' } }),
-          '正向提示词'
+          '正向提示词',
+          h('span', { className: 'nai5-prompt-count' }, `${positiveTagCount} 词`)
         ),
         h('div', { style: { display: 'flex', alignItems: 'center', gap: '4px', flex: 'none' } },
           h('button', {
@@ -421,11 +448,17 @@ function StudioWorkbench({
       h('textarea', {
         ref: posTextareaRef,
         className: 'nai5-textarea',
-        rows: 6,
-        style: { minHeight: '132px', resize: 'vertical' },
-        placeholder: '输入全局画面描述、人数、构图机位、环境光影与动作交互...',
+        rows: 5,
+        style: { flex: 1, minHeight: '104px', resize: 'vertical' },
+        placeholder: '输入全局画面描述、人数、构图机位、环境光影与动作交互（Ctrl + Enter 立即出图）...',
         value: positivePrompt,
-        onChange: e => setPositivePrompt(e.target.value)
+        onChange: e => setPositivePrompt(e.target.value),
+        onKeyDown: e => {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            e.preventDefault();
+            handleGenerate();
+          }
+        }
       }),
 
       showChunksDrawer && h(PromptChunksDrawer, {
@@ -435,54 +468,59 @@ function StudioWorkbench({
       })
     ),
 
-    // Unified Switchable Style / Negative UC Card
-    h('div', { className: 'nai5-card', style: { flex: 'none' } },
+    // Unified Smart-Collapsible Style / Negative UC Card
+    h('div', { className: 'nai5-card', style: { flex: 'none', gap: ucExpanded ? '8px' : '0' } },
       h('div', { className: 'nai5-label-bar' },
         h('div', { className: 'nai-seg-mini' },
           h('button', {
             type: 'button',
             className: `nai-seg-mini-btn ${styleUcTab === 'uc' ? 'active' : ''}`,
-            onClick: () => setStyleUcTab('uc')
-          }, '负向排他 UC'),
+            onClick: () => {
+              setStyleUcTab('uc');
+              setUcExpanded(true);
+            }
+          }, '负向 UC'),
           h('button', {
             type: 'button',
             className: `nai-seg-mini-btn ${styleUcTab === 'style' ? 'active' : ''}`,
-            onClick: () => setStyleUcTab('style')
-          }, '画师风格串 Style')
+            onClick: () => {
+              setStyleUcTab('style');
+              setUcExpanded(true);
+            }
+          }, '风格串')
         ),
-        styleUcTab === 'uc'
-          ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } },
-              [
-                { id: 'safe', label: 'Safe' },
-                { id: 'standard', label: '标准' },
-                { id: 'minimal', label: '极简' }
-              ].map(u =>
-                h('button', {
-                  key: u.id,
-                  type: 'button',
-                  className: `nai5-btn xs ${ucMode === u.id ? 'primary' : ''}`,
-                  onClick: () => { setUcMode(u.id); setNegativePrompt(UC_PRESETS[u.id]); }
-                }, u.label)
-              ),
-              h('button', {
-                type: 'button',
-                className: 'nai5-btn ghost xs',
-                title: '复制负向排他词',
-                onClick: () => copyToClipboard(negativePrompt, '负向排他词')
-              }, h(Icon, { name: 'copy', size: 11 }))
-            )
-          : h('button', {
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' } },
+          styleUcTab === 'uc' && [
+            { id: 'safe', label: 'Safe' },
+            { id: 'standard', label: '标准' },
+            { id: 'minimal', label: '极简' }
+          ].map(u =>
+            h('button', {
+              key: u.id,
               type: 'button',
-              className: 'nai5-btn ghost xs',
-              title: '复制画师风格串',
-              onClick: () => copyToClipboard(stylePrompt, '画师风格串')
-            }, h(Icon, { name: 'copy', size: 11 }), '复制画风')
+              className: `nai5-btn xs ${ucMode === u.id ? 'primary' : ''}`,
+              onClick: () => { setUcMode(u.id); setNegativePrompt(UC_PRESETS[u.id]); }
+            }, u.label)
+          ),
+          h('button', {
+            type: 'button',
+            className: 'nai5-btn ghost xs',
+            title: styleUcTab === 'uc' ? '复制负向排他词' : '复制画师风格串',
+            onClick: () => copyToClipboard(styleUcTab === 'uc' ? negativePrompt : stylePrompt, styleUcTab === 'uc' ? '负向排他词' : '画师风格串')
+          }, h(Icon, { name: 'copy', size: 11 })),
+          h('button', {
+            type: 'button',
+            className: `nai5-btn xs ${ucExpanded ? 'is-subtle-active' : ''}`,
+            title: ucExpanded ? '收起文本编辑框' : '展开微调负向 UC / 风格串',
+            onClick: () => setUcExpanded(v => !v)
+          }, ucExpanded ? '收起 ▴' : '展开 ▾')
+        )
       ),
-      styleUcTab === 'uc'
+      ucExpanded && (styleUcTab === 'uc'
         ? h('textarea', {
             className: 'nai5-textarea',
             rows: 3,
-            style: { minHeight: '72px', fontSize: '11px', resize: 'vertical' },
+            style: { minHeight: '64px', fontSize: '11px', resize: 'vertical' },
             placeholder: '输入全局负向排他词 (Undesired Content)...',
             value: negativePrompt,
             onChange: e => setNegativePrompt(e.target.value)
@@ -490,19 +528,22 @@ function StudioWorkbench({
         : h('textarea', {
             className: 'nai5-textarea',
             rows: 3,
-            style: { minHeight: '72px', fontSize: '11px', resize: 'vertical' },
+            style: { minHeight: '64px', fontSize: '11px', resize: 'vertical' },
             placeholder: '画师串与笔触质感词（由上方预设带出，可自由微调）...',
             value: stylePrompt,
             onChange: e => setStylePrompt(e.target.value)
-          })
+          }))
     ),
 
-    // Quick Aspect Strip Card
+    // Quick Aspect & All 5 Resolution Tiers Card
     h('div', { className: 'nai5-card', style: { flex: 'none', gap: '7px' } },
       h('div', { className: 'nai5-label-bar' },
         h('span', { className: 'nai5-label-title' }, '画幅比例与档位'),
-        h('span', { style: { fontSize: '11px', color: 'var(--fx-crimson-soft)', fontFamily: 'monospace' } },
-          `${width}×${height} · ${((width * height) / 1048576).toFixed(2)}MP`
+        h('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px' } },
+          pixelTier === 'custom' && h('span', { className: 'nai5-prompt-count' }, '自定义'),
+          h('span', { style: { fontSize: '11px', color: 'var(--fx-crimson-soft)', fontFamily: 'monospace' } },
+            `${width}×${height} · ${((width * height) / 1048576).toFixed(2)}MP`
+          )
         )
       ),
       h('div', { className: 'nai5-ratio-grid' },
@@ -535,25 +576,30 @@ function StudioWorkbench({
         )
       ),
       h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
-        h('select', {
-          className: 'nai5-select',
-          style: { flex: 1, padding: '4px 8px', fontSize: '11px' },
-          value: pixelTier,
-          onChange: e => handleTierChange(e.target.value === 'custom' ? 'custom' : Number(e.target.value))
-        },
-          h('option', { value: 0.4 }, '0.4 MP 小图'),
-          h('option', { value: 1 }, '1.0 MP 标准'),
-          h('option', { value: 1.5 }, '1.5 MP 大图'),
-          h('option', { value: 2 }, '2.0 MP 超清'),
-          h('option', { value: 3 }, '3.0 MP 极限'),
-          h('option', { value: 'custom' }, '自定义尺寸')
+        h('div', { className: 'nai-seg-mini', style: { flex: 1, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)' } },
+          [
+            { v: 0.4, label: '0.4MP', tip: '0.4 MP 小图（极速草图）' },
+            { v: 1, label: '1.0MP', tip: '1.0 MP 标准（Opus 免费额度）' },
+            { v: 1.5, label: '1.5MP', tip: '1.5 MP 大图（精细立绘）' },
+            { v: 2, label: '2.0MP', tip: '2.0 MP 超清（海报级细节）' },
+            { v: 3, label: '3.0MP', tip: '3.0 MP 极限分辨率' }
+          ].map(t =>
+            h('button', {
+              key: t.v,
+              type: 'button',
+              title: t.tip,
+              className: `nai-seg-mini-btn ${pixelTier === t.v ? 'active' : ''}`,
+              style: { textAlign: 'center', padding: '3.5px 2px', fontSize: '10.5px' },
+              onClick: () => handleTierChange(t.v)
+            }, t.label)
+          )
         ),
         h('button', {
           type: 'button',
           className: 'nai5-btn xs',
           title: '一键互换宽与高 (竖屏 ⇄ 横屏)',
           onClick: swapDimensions
-        }, '⇄ 互换宽高')
+        }, '⇄')
       )
     )
   );
@@ -702,9 +748,15 @@ function StudioWorkbench({
                     className: 'nai5-textarea',
                     rows: 3,
                     style: { minHeight: '54px', fontSize: '11.5px' },
-                    placeholder: `角色 ${letter} 外观、发型、服装与专属动作 (如 source#hug / target#hug)...`,
+                    placeholder: `角色 ${letter} 外观、发型、服装与专属动作 (Ctrl + Enter 立即出图)...`,
                     value: cp.prompt,
-                    onChange: e => updateCharacterBox(idx, 'prompt', e.target.value)
+                    onChange: e => updateCharacterBox(idx, 'prompt', e.target.value),
+                    onKeyDown: e => {
+                      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                        e.preventDefault();
+                        handleGenerate();
+                      }
+                    }
                   }),
                   h('input', {
                     type: 'text',
@@ -724,7 +776,7 @@ function StudioWorkbench({
       h('div', { className: 'nai5-label-bar' },
         h('span', { className: 'nai5-label-title' },
           h(Icon, { name: 'palette', size: 13, style: { color: 'var(--fx-crimson-soft)' } }),
-          '参考图系统 (Vibe / V4.5 Precise)'
+          '参考图系统 (V5 / V4.5 Precise · Vibe)'
         )
       ),
       h(ReferencePanel, {
@@ -734,7 +786,13 @@ function StudioWorkbench({
         setVibeReferences,
         preciseReferences,
         setPreciseReferences,
-        onUseCurrentCanvas: handleUseCurrentCanvasAsRef
+        onUseCurrentCanvas: handleUseCurrentCanvasAsRef,
+        model,
+        setModel,
+        genMode,
+        effort,
+        setEffort,
+        setSteps
       })
     )
   );
@@ -763,6 +821,7 @@ function StudioWorkbench({
           }
         },
           h('option', { value: 'nai-diffusion-5-full' }, 'NAI V5 Full (主力旗舰)'),
+          h('option', { value: 'nai-diffusion-5-curated' }, 'NAI V5 Curated (精粹版)'),
           h('option', { value: 'nai-diffusion-5-full-medium' }, 'NAI V5 Medium (轻量快出)'),
           h('option', { value: 'nai-diffusion-4-5-full' }, 'NAI V4.5 Full')
         ),
@@ -963,7 +1022,7 @@ function StudioWorkbench({
       )
     ),
 
-    // DSH Bridge Controls (Cleanly housed inside Settings tab!)
+    // DSH Bridge Controls (Clear split between One-Shot Evolution & Global Persistent Lock)
     h('div', { className: 'nai5-card', style: { flex: 'none' } },
       h('div', { className: 'nai5-label-bar' },
         h('span', { className: 'nai5-label-title' },
@@ -973,8 +1032,33 @@ function StudioWorkbench({
         h('button', {
           type: 'button',
           className: `nai5-btn xs ${bridgeLocks.enabled ? 'primary' : ''}`,
+          title: '全局常驻锁：开启后对话中每次 AI 生图都将持续锁定右侧所选参数，适合长篇固定画风连载',
           onClick: () => toggleBridgeLock('enabled')
-        }, bridgeLocks.enabled ? '🔗 硬件锁已开启' : '🔓 硬件锁已关闭')
+        }, bridgeLocks.enabled ? '🔗 全局常驻锁：开' : '🔓 全局常驻锁：关')
+      ),
+      h('div', { style: { fontSize: '10.5px', lineHeight: 1.5, color: 'var(--fx-text-muted)' } },
+        '「💬 单次送入对话」仅锁定下一轮演进的画风与画幅并在出图后自动释放，不会影响后续全新创作；仅在需全程强制锁定参数时才开启「全局常驻锁」。'
+      ),
+      ephemeralActive && h('div', {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '8px',
+          padding: '6px 9px',
+          borderRadius: '8px',
+          background: 'rgba(214, 182, 124, 0.14)',
+          border: '1px solid var(--fx-border-gold)'
+        }
+      },
+        h('span', { style: { fontSize: '11px', fontWeight: 600, color: 'var(--fx-text-primary)' } },
+          '⏳ 单次演进待命中（下轮生图后自动释放）'
+        ),
+        clearEphemeralLock && h('button', {
+          type: 'button',
+          className: 'nai5-btn xs',
+          onClick: clearEphemeralLock
+        }, '取消待命')
       ),
       bridgeLocks.enabled && h('div', { style: { display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' } },
         h('span', {
@@ -1004,7 +1088,7 @@ function StudioWorkbench({
           onClick: () => toggleBridgeLock('lockRatingUc')
         }, bridgeLocks.lockRatingUc ? '✓ 锁负向UC' : '锁负向UC')
       ),
-      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '4px' } },
+      h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '2px' } },
         h('span', {
           className: `nai5-lock-chip ${autoMirrorAgent ? 'active' : ''}`,
           onClick: () => setAutoMirrorAgent(m => !m)
@@ -1012,23 +1096,43 @@ function StudioWorkbench({
         h('button', {
           type: 'button',
           className: 'nai5-btn primary xs',
+          title: '以单次演进形式推送当前配方，本轮出图后自动释放锁',
           onClick: () => sendToChatComposer(null)
-        }, '💬 推送当前配方至对话')
+        }, '💬 单次送入对话')
       )
     )
   );
 
   // ---------- Main Split Return: Left Inspector + Resizer + Right Hero Stage ----------
+  const showEditorPane = !isMobileViewport || mobilePane === 'editor';
+  const showStagePane = !isMobileViewport || mobilePane === 'stage';
+
   return h('div', {
     ref: workbenchBodyRef,
-    className: 'nai5-workbench-body',
+    className: `nai5-workbench-body ${isMobileViewport ? 'is-mobile' : ''}`,
     onDragOver: handleDragOverImage,
     onDrop: handleDropImage
   },
+    isMobileViewport && h('div', { className: 'nai5-mobile-wb-switch' },
+      h('button', {
+        type: 'button',
+        className: `nai5-mobile-wb-btn ${mobilePane === 'editor' ? 'active' : ''}`,
+        onClick: () => setMobilePane('editor')
+      }, '✏ 编织与参数'),
+      h('button', {
+        type: 'button',
+        className: `nai5-mobile-wb-btn ${mobilePane === 'stage' ? 'active' : ''}`,
+        onClick: () => setMobilePane('stage')
+      },
+        '🖼 预览画布',
+        (isBusyAny || latestImage) && h('span', { className: 'nai5-tab-dot' })
+      )
+    ),
+
     // LEFT COLUMN: 3-Layer Creation Inspector
-    h('aside', {
+    showEditorPane && h('aside', {
       className: 'nai5-inspector',
-      style: { width: `${mainColSplitX}%`, flex: 'none' }
+      style: isMobileViewport ? { width: '100%', flex: 1 } : { width: `${mainColSplitX}%`, flex: 'none' }
     },
       // Layer 1: Pinned Sub-Tab Bar
       h('div', { className: 'nai5-inspector-tabs' },
@@ -1106,6 +1210,7 @@ function StudioWorkbench({
           type: 'button',
           className: 'nai5-btn primary nai5-generate-cta',
           disabled: isGenerating,
+          title: '快捷键：在提示词框内按 Ctrl + Enter',
           onClick: handleGenerate
         },
           h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '7px' } },
@@ -1118,18 +1223,21 @@ function StudioWorkbench({
                     ? '立即图生图 (Img2Img)'
                     : (batchCount > 1 ? `立即连续生成 ${batchCount} 张` : '立即生成图像'))
           ),
-          h('span', {
-            className: `nai5-cta-cost ${costInfo.free ? 'free' : ''}`
-          }, costInfo.label)
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } },
+            !isMobileViewport && !isGenerating && h('span', { className: 'nai5-cta-kbd' }, 'Ctrl+↵'),
+            h('span', {
+              className: `nai5-cta-cost ${costInfo.free ? 'free' : ''}`
+            }, costInfo.label)
+          )
         )
       )
     ),
 
     // SPLITTER
-    h('div', {
+    !isMobileViewport && h('div', {
       className: 'nai5-main-col-splitter',
-      title: '左右拖拽调节工作台分栏宽度（双击恢复 41:59）',
-      onDoubleClick: () => setMainColSplitX(41),
+      title: '左右拖拽调节工作台分栏宽度（双击恢复 44:56）',
+      onDoubleClick: () => setMainColSplitX(44),
       onMouseDown: (e) => {
         e.preventDefault();
         const bodyW = workbenchBodyRef.current ? workbenchBodyRef.current.clientWidth : 1160;
@@ -1144,7 +1252,7 @@ function StudioWorkbench({
     }),
 
     // RIGHT COLUMN: Expansive Hero Canvas Stage
-    h('main', { className: 'nai5-stage-col' },
+    showStagePane && h('main', { className: 'nai5-stage-col' },
       // Row 1: Top Mode HUD + Seed / Compare HUD
       h('div', { className: 'nai5-stage-hud' },
         h('div', { className: 'nai-seg-mini' },
@@ -1178,7 +1286,13 @@ function StudioWorkbench({
                   copyToClipboard(String(latestImage.seed || ''), `Seed: ${latestImage.seed}`);
                 }
               }, `${latestImage.width || width}×${latestImage.height || height} · #${latestImage.seed}`)
-            : h('span', { className: 'nai-drop-hint' }, '📥 支持直接拖入 PNG 读取配方')
+            : h('span', { className: 'nai-drop-hint' }, '📥 支持直接拖入 PNG 读取配方'),
+          history.length > 0 && h('button', {
+            type: 'button',
+            className: `nai5-btn xs ${showFilmstrip ? 'is-subtle-active' : ''}`,
+            title: showFilmstrip ? '收起底部历史缩略图以获得更大画布视野' : '展开近期生成缩略图',
+            onClick: () => setShowFilmstrip(v => !v)
+          }, `🎞 ${Math.min(16, history.length)}`)
         )
       ),
 
@@ -1309,15 +1423,17 @@ function StudioWorkbench({
         }
       }),
 
-      // Row 5: Collapsible Bottom Filmstrip
-      history.length > 0 && h('div', { className: 'nai5-filmstrip-wrap' },
-        h('button', {
-          type: 'button',
-          className: 'nai5-film-toggle',
-          title: showFilmstrip ? '收起底部历史缩略图以获得最大画布视野' : '展开最近生成历史',
-          onClick: () => setShowFilmstrip(v => !v)
-        }, showFilmstrip ? '▾' : `▸ 近期 (${Math.min(16, history.length)})`),
-        showFilmstrip && h('div', { className: 'nai5-filmstrip' },
+      // Row 5: Sleek Collapsible Bottom Filmstrip (toggled via Stage HUD pill)
+      history.length > 0 && showFilmstrip && h('div', { className: 'nai5-filmstrip-wrap' },
+        h('div', {
+          className: 'nai5-filmstrip',
+          style: { flex: 1 },
+          onWheel: (e) => {
+            if (e.deltaY && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+              e.currentTarget.scrollLeft += e.deltaY;
+            }
+          }
+        },
           history.slice(0, 16).map((item, i) => {
             const p = item.source_path || item.filePath;
             const isCur = latestImage && (latestImage.source_path || latestImage.filePath) === p;

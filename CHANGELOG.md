@@ -2,6 +2,19 @@
 
 All notable changes to `dsh-nai5-studio` will be documented in this file.
 
+## [2.1.0] - 2026-12-08
+
+### Added
+- **Opt-In DSH Host Interface Makeover (`src/host_theme.js`, `src/host_theme.css`)**: Added an optional Frost & Maple Liquid Glass host UI skin (default **OFF** in open-source builds via `hostTheme.enabled: false` and `hostTheme.replaceBrand: false`) with three live toggle entry points (Scene Popover, DSH General Settings card, and Right Sidebar launchpad), independent `replaceBrand` toggle, Liquid/Frosted materials, Atelier/Zen/Classic layout presets, header command capsule, hero frame backdrop integration, and server/env defaults (`NAI5_HOST_THEME`, `NAI5_HOST_THEME_REPLACE_BRAND`).
+- **V5 Native Precise Reference (`lib/client.js`, `lib/tools.js`, `src/postprocess_bar.js`, `workers/image_helper.py`)**: Upgraded Precise Reference to run natively on `nai-diffusion-5-full` / `nai-diffusion-5-curated` / `nai-diffusion-5-full-medium` (text-to-image & img2img) with up to 16 reference slots, 6 type presets (`character&style`, `character`, `style`, `costume`, `character_mainoutfit`, `character&style_anyoutfit`), `0.0–5.0` strength slider & numeric input, and V5 canvas aspect framing (`--v5` in `image_helper.py`); Vibe Transfer still auto-switches to `nai-diffusion-4-5-full`, while V5 inpaint + Precise Reference rejects cleanly with a switch-to-V4.5 prompt.
+- **Tankobon Manga Page Stitching & Vector Typesetting (`workers/stitch_comic.py`, `workers/typeset_comic.py`, `lib/archive.js`)**: Added B5 2:3 Tankobon asymmetric comic layouts (`tankobon-4-focus`, `tankobon-4-lshape`, `tankobon-5-story`, `tankobon-5-drama`, `tankobon-5-action`, `tankobon-6-story`, `tankobon-6-climax`, `tankobon-7-epic`, `tankobon-auto`, `custom` `layoutSpec`) with normalized `panelBoxes`, the `typeset_comic` MCP tool (17th MCP tool) for panel-locked 2× supersampled speech/thought/shout/narration/SFX rendering, and automatic `comics/` indexing in `ArchiveManager`.
+- **Low-Watermark Domain Context Compaction (`lib/compaction.js`, `cordis.patch.yml`)**: Added `./compaction` Cordis group preserving recent `Prompt:`, `Seed:`, `characterPrompts`, and generated file paths across long drawing sessions.
+- **Cinema Liquid-Glass Lightbox, Mobile Adaptation & Ephemeral Chat Bridge (`src/lightbox.js`, `src/workbench.js`, `src/hooks.js`, `src/studio.js`)**: Added Cinema Lightbox (detached top islands, 3-group bottom dock, `✨ 处理` popover, 16-action right-click menu, metadata inspector, `Ctrl+C` image copy, touch swipe), full mobile viewport layout (`<= 820px` + `isMobileViewport` Orb guard), `Ctrl+Enter` generation shortcut, tag count badge, 5-tier resolution selector, one-shot ephemeral `sendToChatComposer` bridge lock, and `formatGenerationToolResult` unified MCP tool return helper.
+
+### Fixed
+- **LAN / Tailscale Same-Host Origin Check (`lib/api.js`)**: Allowed same-host / forwarded-host LAN & Tailscale browser origins alongside localhost/Electron schemes.
+- **Search, Codex & Archive Fixes (`lib/danbooru.js`, `lib/tools.js`, `lib/archive.js`, `src/icons.js`)**: Included `characterPrompts` in compact `searchCodex` outputs, cleared metadata/favorites cache on `ArchiveManager.setOutputDir()`, skipped near-duplicate codex staging subdirs, and aligned DSH `data-ds-dark-theme` detection.
+
 ## [2.0.2] - 2026-11-24
 
 ### Improved

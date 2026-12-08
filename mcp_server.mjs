@@ -18,7 +18,7 @@ import { createNovelAITools } from './lib/tools.js';
 
 const SERVER_INFO = {
   name: 'dsh-nai5-studio',
-  version: '2.0.2'
+  version: '2.1.0'
 };
 
 function sendMessage(payload) {

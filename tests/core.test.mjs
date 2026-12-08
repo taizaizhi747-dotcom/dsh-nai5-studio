@@ -13,6 +13,7 @@ import {
   getCredentialsFile,
   getArtistPresetsFile,
   getWallpaperFile,
+  getHostThemeDefaults,
   resolvePythonCommand
 } from '../lib/paths.js';
 import { repairV5Prompt, sanitizeParams } from '../lib/linter.js';
@@ -27,11 +28,21 @@ import {
   NovelAIClient,
   buildMultipartFormBuffer,
   resolveStylePreset,
+  resolvePreciseCaption,
   loadArtistPresetsList,
   saveExternalPresets,
   estimateLocalCost
 } from '../lib/client.js';
 import { danbooruEngine } from '../lib/danbooru.js';
+import { createNovelAITools, formatGenerationToolResult } from '../lib/tools.js';
+import {
+  NAI5_COMPACTION_INSTRUCTION,
+  resolveNai5CompactionConfig,
+  resolveNai5Budget,
+  selectBalancedCompactableRange,
+  assembleSummaryStream,
+  apply as applyNai5Compaction
+} from '../lib/compaction.js';
 
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -293,6 +304,13 @@ test('api boundary guards and HTTP endpoints handle unconfigured state, presets 
     assert.equal(isAllowedOrigin('app://-'), true);
     assert.equal(isAllowedOrigin('file://'), true);
     assert.equal(isAllowedOrigin('https://untrusted.example'), false);
+    assert.equal(isAllowedOrigin('null'), false);
+    assert.equal(isAllowedOrigin('http://100.88.12.34:3080', '100.88.12.34:3080'), true);
+    assert.equal(isAllowedOrigin('https://my-pc.tail1234.ts.net', 'my-pc.tail1234.ts.net'), true);
+    assert.equal(isAllowedOrigin('https://my-pc.tail1234.ts.net', 'my-pc.tail1234.ts.net:443'), true);
+    assert.equal(isAllowedOrigin('http://192.168.1.10:3080', '192.168.1.10:3080'), true);
+    assert.equal(isAllowedOrigin('https://untrusted.example', '100.88.12.34:3080'), false);
+    assert.equal(isAllowedOrigin('http://100.88.12.35:3080', '100.88.12.34:3080'), false);
 
     const stateRes = await fetch(`${baseUrl}/api/novelai/state`);
     assert.equal(stateRes.status, 200);
@@ -306,6 +324,7 @@ test('api boundary guards and HTTP endpoints handle unconfigured state, presets 
     assert.equal(cfgJson.ok, true);
     assert.equal(cfgJson.hasWallpaper, false);
     assert.equal(cfgJson.hasCredentials, false);
+    assert.deepEqual(cfgJson.hostTheme, { enabled: false, replaceBrand: false });
 
     const forbiddenRes = await fetch(`${baseUrl}/api/novelai/config`, {
       headers: { Origin: 'https://untrusted.example' }
@@ -586,7 +605,7 @@ test('built client.js loads in mocked __ModuleLoader__ with dsh-nai5-studio id a
   }
 });
 
-test('mcp_server.mjs handles initialize, tools/list (16 tools), and list_accounts with isolated NAI5_DATA_DIR', async () => {
+test('mcp_server.mjs handles initialize, tools/list (17 tools), and list_accounts with isolated NAI5_DATA_DIR', async () => {
   const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), 'nai5-mcp-'));
   const serverPath = path.resolve(import.meta.dirname, '../mcp_server.mjs');
   const child = spawn(process.execPath, [serverPath], {
@@ -636,9 +655,9 @@ test('mcp_server.mjs handles initialize, tools/list (16 tools), and list_account
     assert.equal(initRes.result.serverInfo.version, pkgVersion);
 
     const listRes = await rpc(2, 'tools/list');
-    assert.equal(listRes.result.tools.length, 16);
+    assert.equal(listRes.result.tools.length, 17);
     const toolNames = new Set(listRes.result.tools.map((tool) => tool.name));
-    for (const expected of ['generate_image', 'img2img', 'inpaint', 'upscale', 'director_tool']) {
+    for (const expected of ['generate_image', 'img2img', 'inpaint', 'upscale', 'director_tool', 'typeset_comic']) {
       assert.ok(toolNames.has(expected), `Missing MCP tool: ${expected}`);
     }
 
@@ -843,7 +862,7 @@ test('index.js registers webServer routes on root context without tools, and wal
       on() {}
     };
     pluginEntry.apply(toolsCtx, { dataDir, outputDir: outDir });
-    assert.equal(toolMap.size, 16);
+    assert.equal(toolMap.size, 17);
 
     // 2. Test wallpaper upload/get/delete + codex/import over HTTP
     const client = new NovelAIClient({ dataDir, outputDir: outDir });
@@ -927,6 +946,10 @@ test('index.js registers webServer routes on root context without tools, and wal
       assert.equal(searchRes.danbooru.results[0].tag, 'snowfall');
       assert.equal(searchRes.codex.results.length, 1);
       assert.equal(searchRes.codex.results[0].characterPrompts.length, 2);
+
+      const compactCodex = danbooruEngine.searchCodex('双人雪夜', { compact: true });
+      assert.equal(compactCodex.results.length, 1);
+      assert.match(compactCodex.results[0].prompt, /\[char1\] 1girl, winter coat \| \[char2\] 1girl, scarf/);
     } finally {
       await new Promise(resolve => server.close(resolve));
     }
@@ -953,5 +976,871 @@ test('bundled agent skill exists with valid frontmatter and package.json include
 
   const guideContent = fs.readFileSync(guidePath, 'utf8');
   assert.match(guideContent, /characterPrompts/);
+  assert.match(guideContent, /typeset_comic/);
   assert.match(guideContent, /stitch_comic/);
+});
+
+test('dsh-nai5-studio registers typeset_comic tool and renders 5 styles while preserving PNG metadata', async () => {
+  const tools = createNovelAITools(new NovelAIClient());
+  const typesetTool = tools.find(t => t.name === 'typeset_comic');
+  assert.ok(typesetTool, 'Missing typeset_comic tool');
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-typeset-'));
+  try {
+    const w = 832;
+    const h = 1216;
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(w, 0);
+    ihdr.writeUInt32BE(h, 4);
+    ihdr[8] = 8;
+    ihdr[9] = 6;
+    const raw = Buffer.alloc(h * (1 + w * 4));
+    for (let y = 0; y < h; y++) {
+      const rowOff = y * (1 + w * 4);
+      for (let x = 0; x < w; x++) {
+        const p = rowOff + 1 + x * 4;
+        raw[p] = 224;
+        raw[p + 1] = 228;
+        raw[p + 2] = 236;
+        raw[p + 3] = 255;
+      }
+    }
+    const basePng = Buffer.concat([
+      PNG_SIG,
+      makeChunk('IHDR', ihdr),
+      makeChunk('IDAT', zlib.deflateSync(raw)),
+      makeChunk('IEND', Buffer.alloc(0))
+    ]);
+    const seededPng = injectPngMetadata(basePng, {
+      prompt: '1girl, manga, comic, borderless panels, masterpiece',
+      uc: 'worst quality',
+      seed: 123456789,
+      width: w,
+      height: h
+    });
+    const srcPath = path.join(tmpDir, 'comic_page.png');
+    fs.writeFileSync(srcPath, seededPng);
+
+    const res = await typesetTool.execute({
+      image: srcPath,
+      bubbles: [
+        { text: '这下你哪儿也逃不掉了哦♡', x: 0.24, y: 0.16, style: 'speech', direction: 'vertical', tail: 'auto' },
+        { text: '绝对不能让他离开……', x: 0.76, y: 0.22, style: 'thought', direction: 'vertical' },
+        { text: '给我老实待在这里！', x: 0.26, y: 0.56, style: 'shout', direction: 'vertical' },
+        { text: '午后的房间里只剩下急促的呼吸声。', x: 0.50, y: 0.86, style: 'narration', direction: 'horizontal' },
+        { text: '咚——！', x: 0.74, y: 0.62, style: 'sfx', color: '#dc2626', angle: -12, scale: 1.3 }
+      ]
+    });
+
+    assert.equal(res.ok, true);
+    assert.equal(res.bubbleCount, 5);
+    assert.equal(res.width, w);
+    assert.equal(res.height, h);
+    assert.equal(res.seed, 123456789);
+    assert.ok(fs.existsSync(res.filePath));
+    const meta = readPngMetadataFromFile(res.filePath);
+    assert.equal(Number(meta.Comment && JSON.parse(meta.Comment).seed), 123456789);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('dsh-nai5-studio stitch_comic tankobon layouts chain into panel-locked typeset_comic (incl. slanted, inset, RTL)', async (t) => {
+  const pythonCmd = checkPythonPillow();
+  if (!pythonCmd) {
+    t.skip('Python 3 with Pillow is not installed in this environment');
+    return;
+  }
+
+  const tools = createNovelAITools(new NovelAIClient());
+  const stitchTool = tools.find(t => t.name === 'stitch_comic');
+  const typesetTool = tools.find(t => t.name === 'typeset_comic');
+  assert.ok(stitchTool);
+  assert.ok(typesetTool);
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tankobon-'));
+  try {
+    const panelBuf = makeMinimalPng([], 160, 120);
+    const panels = [];
+    for (let i = 1; i <= 6; i++) {
+      const p = path.join(tmpDir, `p_${i}.png`);
+      fs.writeFileSync(p, panelBuf);
+      panels.push(p);
+    }
+
+    const stitched = await stitchTool.execute({
+      panels: panels.slice(0, 5),
+      layout: 'tankobon-5-drama',
+      outPath: path.join(tmpDir, 'drama.png')
+    });
+    assert.equal(stitched.ok, true);
+    assert.equal(stitched.layout, 'tankobon-5-drama');
+    assert.equal(stitched.width, 1600);
+    assert.equal(stitched.height, 2400);
+    assert.equal(stitched.panelBoxes.length, 5);
+
+    const lettered = await typesetTool.execute({
+      image: stitched.filePath,
+      bubbles: [
+        { panel: 1, slot: 'top-left', style: 'narration', text: '夜幕降临' },
+        { panel: 2, slot: 'top-right', style: 'speech', text: '准备好了吗？' },
+        { panel: 3, slot: 'center', style: 'thought', text: '果然还是瞒不住…' },
+        { panel: 4, slot: 'bottom-right', style: 'shout', text: '别过来！' },
+        { panel: 5, slot: 'top-right', style: 'sfx', text: '咚——！' }
+      ]
+    });
+    assert.equal(lettered.ok, true);
+    assert.equal(lettered.bubbleCount, 5);
+    assert.ok(fs.existsSync(lettered.filePath));
+    const letteredMeta = readPngMetadataFromFile(lettered.filePath);
+    assert.ok(letteredMeta.NAI5_ComicLayout);
+
+    const climax = await stitchTool.execute({
+      panels,
+      layout: 'tankobon-6-climax',
+      outPath: path.join(tmpDir, 'climax.png')
+    });
+    assert.equal(climax.panelBoxes.length, 6);
+    assert.equal(climax.panelBoxes[5].isInset, true);
+
+    const rtl = await stitchTool.execute({
+      panels: panels.slice(0, 4),
+      layout: 'custom',
+      readingOrder: 'rtl',
+      layoutSpec: {
+        rows: [
+          { height: 0.45, cols: [{ width: 1.4 }, { width: 1.0 }] },
+          { height: 0.55, cols: [{ width: 1.0 }, { width: 1.3 }] }
+        ]
+      },
+      outPath: path.join(tmpDir, 'rtl.png')
+    });
+    assert.equal(rtl.readingOrder, 'rtl');
+    assert.ok(rtl.panelBoxes[0].cx > rtl.panelBoxes[1].cx);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('getHostThemeDefaults defaults to false/false and honors config and env overrides', () => {
+  const prevEnabled = process.env.NAI5_HOST_THEME;
+  const prevReplace = process.env.NAI5_HOST_THEME_REPLACE_BRAND;
+  try {
+    delete process.env.NAI5_HOST_THEME;
+    delete process.env.NAI5_HOST_THEME_REPLACE_BRAND;
+
+    assert.deepEqual(getHostThemeDefaults(), { enabled: false, replaceBrand: false });
+    assert.deepEqual(getHostThemeDefaults({ hostTheme: { enabled: true } }), { enabled: true, replaceBrand: false });
+    assert.deepEqual(getHostThemeDefaults({ hostTheme: { enabled: true, replaceBrand: true } }), { enabled: true, replaceBrand: true });
+
+    process.env.NAI5_HOST_THEME = '1';
+    assert.deepEqual(getHostThemeDefaults({ hostTheme: { enabled: false, replaceBrand: false } }), { enabled: true, replaceBrand: false });
+
+    process.env.NAI5_HOST_THEME = 'false';
+    process.env.NAI5_HOST_THEME_REPLACE_BRAND = 'true';
+    assert.deepEqual(getHostThemeDefaults({ hostTheme: { enabled: true, replaceBrand: false } }), { enabled: false, replaceBrand: true });
+  } finally {
+    if (prevEnabled === undefined) delete process.env.NAI5_HOST_THEME;
+    else process.env.NAI5_HOST_THEME = prevEnabled;
+    if (prevReplace === undefined) delete process.env.NAI5_HOST_THEME_REPLACE_BRAND;
+    else process.env.NAI5_HOST_THEME_REPLACE_BRAND = prevReplace;
+  }
+});
+
+test('built client.js host theme is opt-in (zero side effects when OFF) and toggles cleanly with separate replaceBrand', () => {
+  const clientPath = path.resolve(import.meta.dirname, '../client.js');
+  const code = fs.readFileSync(clientPath, 'utf8');
+  let captured = null;
+
+  const prevGlobals = {
+    window: globalThis.window,
+    document: globalThis.document,
+    localStorage: globalThis.localStorage
+  };
+
+  const storageMap = new Map();
+  const appendedStyles = new Map();
+  const mockHtml = {
+    dataset: {},
+    style: { setProperty() {}, removeProperty() {} },
+    classList: { contains: () => false },
+    hasAttribute: () => false,
+    getAttribute: () => null
+  };
+  const mockDoc = {
+    documentElement: mockHtml,
+    body: {
+      tagName: 'BODY',
+      classList: { contains: () => false },
+      hasAttribute: () => false,
+      getAttribute: () => null
+    },
+    head: {
+      appendChild(el) {
+        if (el && el.id) appendedStyles.set(el.id, el);
+        return el;
+      }
+    },
+    createElement(tag) {
+      return {
+        tagName: tag.toUpperCase(),
+        id: '',
+        textContent: '',
+        remove() {
+          if (this.id) appendedStyles.delete(this.id);
+        }
+      };
+    },
+    getElementById(id) {
+      return appendedStyles.get(id) || null;
+    }
+  };
+
+  try {
+    globalThis.document = mockDoc;
+    globalThis.localStorage = {
+      getItem: (k) => (storageMap.has(k) ? storageMap.get(k) : null),
+      setItem: (k, v) => storageMap.set(k, String(v)),
+      removeItem: (k) => storageMap.delete(k)
+    };
+    globalThis.window = {
+      __ModuleLoader__: { load(mod) { captured = mod; } },
+      addEventListener() {},
+      removeEventListener() {},
+      matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+      innerWidth: 1440,
+      innerHeight: 900
+    };
+
+    new Function(code)();
+    assert.ok(captured && typeof captured.factory === 'function');
+
+    const effectHooks = [];
+    const mockReact = {
+      createElement: (type, props, ...children) => ({ type, props: props || {}, children }),
+      Fragment: 'Fragment',
+      useState: (init) => [typeof init === 'function' ? init() : init, () => {}],
+      useEffect: (fn) => { effectHooks.push(fn); },
+      useCallback: (fn) => fn,
+      useRef: (v) => ({ current: v }),
+      useMemo: (fn) => fn()
+    };
+
+    const plugin = captured.factory((id) => (id === 'react' ? mockReact : null));
+    const registeredSlots = new Map();
+    const overrideCalls = [];
+    const overrideDisposals = [];
+    const effectCleanups = [];
+
+    const mockSlots = {
+      inject(_slotName, factory) {
+        const disp = factory();
+        return typeof disp === 'function' ? disp : () => {};
+      },
+      register(spec, renderFn) {
+        const key = `${spec.name}:${spec.id || spec.key || 'default'}`;
+        const disposer = () => registeredSlots.delete(key);
+        registeredSlots.set(key, { spec, renderFn, disposer });
+        return disposer;
+      }
+    };
+    const mockTheme = {
+      overrideTokens(source, tokens) {
+        overrideCalls.push({ source, tokenCount: Object.keys(tokens).length });
+        return () => overrideDisposals.push(source);
+      },
+      on() { return () => {}; },
+      getState: () => ({ effectiveScheme: 'dark' })
+    };
+
+    const ctx = {
+      inject(deps, cb) {
+        if (deps.includes('slots') && deps.includes('sidebarRightTabs')) {
+          cb({
+            sidebarRightTabs: { register() {} },
+            slots: mockSlots
+          });
+        } else if (deps.includes('slots')) {
+          cb({
+            slots: mockSlots,
+            effect(fn) {
+              const d = fn();
+              if (typeof d === 'function') effectCleanups.push(d);
+            }
+          });
+        } else if (deps.includes('theme')) {
+          cb({
+            theme: mockTheme,
+            effect(fn) {
+              const d = fn();
+              if (typeof d === 'function') effectCleanups.push(d);
+            }
+          });
+        }
+      }
+    };
+
+    plugin.apply(ctx);
+
+    // Default OFF: zero DOM attributes, zero stylesheet, zero token override, zero brand slot replacement
+    assert.equal(mockHtml.dataset.nai5HostTheme, undefined);
+    assert.equal(appendedStyles.has('nai5-host-theme-style'), false);
+    assert.equal(overrideCalls.length, 0);
+    assert.equal(registeredSlots.has('sidebar.brand.mark:default'), false);
+    assert.equal(registeredSlots.has('settings.general.item:nai5-studio-host-theme'), true);
+
+    const findButtonByText = (node, needle) => {
+      if (!node || typeof node !== 'object') return null;
+      if (typeof node.type === 'function') {
+        return findButtonByText(node.type(node.props || {}), needle);
+      }
+      if (node.type === 'button' && JSON.stringify(node.children || []).includes(needle)) {
+        return node;
+      }
+      for (const ch of (node.children || [])) {
+        if (Array.isArray(ch)) {
+          for (const sub of ch) {
+            const hit = findButtonByText(sub, needle);
+            if (hit) return hit;
+          }
+        } else {
+          const hit = findButtonByText(ch, needle);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    };
+
+    const settingsEntry = registeredSlots.get('settings.general.item:nai5-studio-host-theme');
+    const offTree = settingsEntry.renderFn({});
+    const enableBtn = findButtonByText(offTree, '开启 DSH 界面改造');
+    assert.ok(enableBtn, 'Settings card must render opt-in enable button');
+
+    // Toggle Host Theme ON -> DOM + stylesheet + token overrides apply, brand stays preserved (replaceBrand=false)
+    enableBtn.props.onClick();
+    assert.equal(mockHtml.dataset.nai5HostTheme, 'on');
+    assert.equal(appendedStyles.has('nai5-host-theme-style'), true);
+    assert.equal(overrideCalls.length, 1);
+    assert.equal(overrideCalls[0].source, 'dsh-nai5-studio/host-theme');
+    assert.equal(registeredSlots.has('sidebar.brand.mark:default'), false);
+
+    // Toggle replaceBrand ON -> brand slots register cleanly
+    const onTree = settingsEntry.renderFn({});
+    const brandBtn = findButtonByText(onTree, '保留原品牌');
+    assert.ok(brandBtn, 'Settings card must render separate replaceBrand toggle when enabled');
+    brandBtn.props.onClick();
+    assert.equal(registeredSlots.has('sidebar.brand.mark:default'), true);
+
+    // Toggle Host Theme back OFF -> all host styles, dataset attributes, token overrides, and brand slots clean up
+    const onWithBrandTree = settingsEntry.renderFn({});
+    const disableBtn = findButtonByText(onWithBrandTree, '全局改造：已开启');
+    assert.ok(disableBtn);
+    disableBtn.props.onClick();
+    assert.equal(mockHtml.dataset.nai5HostTheme, undefined);
+    assert.equal(appendedStyles.has('nai5-host-theme-style'), false);
+    assert.equal(overrideDisposals.length, 1);
+    assert.equal(registeredSlots.has('sidebar.brand.mark:default'), false);
+
+    for (const d of effectCleanups) d();
+  } finally {
+    globalThis.window = prevGlobals.window;
+    globalThis.document = prevGlobals.document;
+    globalThis.localStorage = prevGlobals.localStorage;
+  }
+});
+
+test('image_helper.py prepare-ref --v5 preserves aspect ratios cleanly when Pillow is installed', (t) => {
+  const pythonCmd = checkPythonPillow();
+  if (!pythonCmd) {
+    t.skip('Python 3 with Pillow is not installed in this environment');
+    return;
+  }
+  const imageHelper = path.resolve(import.meta.dirname, '../workers/image_helper.py');
+  const portraitPng = makeMinimalPng([], 60, 120);
+  const v5Proc = spawnSync(pythonCmd, ['-B', imageHelper, 'prepare-ref', '--v5'], {
+    input: portraitPng,
+    encoding: 'utf8',
+    timeout: 15000,
+    windowsHide: true
+  });
+  assert.equal(v5Proc.status, 0, v5Proc.stderr);
+  const v5Json = JSON.parse(v5Proc.stdout.trim());
+  assert.equal(v5Json.ok, true);
+  assert.ok(v5Json.height > v5Json.width);
+  assert.equal(v5Json.width % 64, 0);
+  assert.equal(v5Json.height % 64, 0);
+});
+
+test('NovelAIClient V5 Native Precise Reference supports 16 refs, 0-5 strength, secondary=0, costume/outfit types, and rejects V5 inpaint', async () => {
+  const client = new NovelAIClient();
+  const refPng = makeMinimalPng([], 64, 64);
+
+  const refs = [
+    { image: refPng, type: 'character_mainoutfit', strength: 3.25 },
+    { image: refPng, type: 'character&style_anyoutfit', strength: 6.5 },
+    { image: refPng, type: 'costume', strength: 0 },
+    { image: refPng, type: 'style', strength: 1.5 },
+    { image: refPng, type: 'character', strength: 2.0 },
+    { image: refPng, type: 'character&style', strength: 4.5 }
+  ];
+
+  const builtFull = await client._buildGenerationPayload(
+    sanitizeParams({
+      model: 'nai-diffusion-5-full',
+      stylePrompt: '<artist> artist:example </artist>',
+      positivePrompt: '1girl, solo',
+      seed: 123
+    }),
+    { action: 'generate', preciseReferences: refs }
+  );
+  assert.equal(builtFull.model, 'nai-diffusion-5-full');
+  assert.match(builtFull.fullPrompt, /<artist>\s*artist:example\s*<\/artist>/i);
+  assert.equal(builtFull.multipartBuffers.refBuffers.length, 6);
+  assert.deepEqual(
+    builtFull.payload.parameters.director_reference_descriptions.map((d) => d.caption.base_caption),
+    ['character_mainoutfit', 'character&style_anyoutfit', 'costume', 'style', 'character', 'character&style']
+  );
+  assert.deepEqual(builtFull.payload.parameters.director_reference_strength_values, [3.25, 5, 0, 1.5, 2, 4.5]);
+  assert.deepEqual(builtFull.payload.parameters.director_reference_secondary_strength_values, [0, 0, 0, 0, 0, 0]);
+
+  const builtCurated = await client._buildGenerationPayload(
+    sanitizeParams({ model: 'nai-diffusion-5-curated', positivePrompt: '1girl', seed: 124 }),
+    { action: 'generate', preciseReferences: [{ image: refPng, type: 'costume', strength: 2.2 }] }
+  );
+  assert.equal(builtCurated.model, 'nai-diffusion-5-curated');
+
+  const builtMedium = await client._buildGenerationPayload(
+    sanitizeParams({ model: 'nai-diffusion-5-full-medium', positivePrompt: '1girl', seed: 125 }),
+    { action: 'generate', preciseReferences: [{ image: refPng, type: 'character', strength: 1.8 }] }
+  );
+  assert.equal(builtMedium.model, 'nai-diffusion-5-full-medium');
+
+  const builtI2I = await client._buildGenerationPayload(
+    sanitizeParams({ model: 'nai-diffusion-5-full', positivePrompt: '1girl', seed: 126 }),
+    {
+      action: 'img2img',
+      imageInput: refPng,
+      strength: 0.6,
+      preciseReferences: [{ image: refPng, type: 'character_mainoutfit', strength: 2.5 }]
+    }
+  );
+  assert.equal(builtI2I.model, 'nai-diffusion-5-full');
+  assert.ok(Buffer.isBuffer(builtI2I.multipartBuffers.imageBuf));
+
+  await assert.rejects(
+    client._buildGenerationPayload(
+      sanitizeParams({ model: 'nai-diffusion-5-full', positivePrompt: '1girl', seed: 127 }),
+      {
+        action: 'infill',
+        imageInput: refPng,
+        maskInput: refPng,
+        preciseReferences: [{ image: refPng, type: 'character', strength: 1 }]
+      }
+    ),
+    /Precise Reference is not supported with V5 inpainting/
+  );
+
+  // V4.5 Precise fallback & type mapping
+  assert.equal(resolvePreciseCaption('character_mainoutfit', false), 'character');
+  assert.equal(resolvePreciseCaption('character&style_anyoutfit', false), 'character&style');
+  assert.throws(() => resolvePreciseCaption('costume', false), /V5 models/);
+
+  const builtV45 = await client._buildGenerationPayload(
+    sanitizeParams({
+      model: 'nai-diffusion-4-5-full',
+      stylePrompt: '<artist> example </artist>',
+      positivePrompt: '1girl, solo',
+      seed: 128
+    }),
+    { action: 'generate', preciseReferences: [{ image: refPng, type: 'character', strength: 0.856, fidelity: 0.754 }] }
+  );
+  assert.equal(builtV45.model, 'nai-diffusion-4-5-full');
+  assert.doesNotMatch(builtV45.fullPrompt, /<\/?(artist|style)>/i);
+  assert.deepEqual(builtV45.payload.parameters.director_reference_strength_values, [0.86]);
+  assert.deepEqual(builtV45.payload.parameters.director_reference_secondary_strength_values, [0.25]);
+
+  const refCost = estimateLocalCost({ width: 832, height: 1216, steps: 28, preciseReferences: [{}, {}], vibeReferences: [{}] });
+  assert.equal(refCost, 12);
+});
+
+test('tools.js 6-type preciseReferences enum & formatGenerationToolResult omit prompt echo', () => {
+  const sampleResult = {
+    ok: true,
+    filePath: '/tmp/outputs/test.png',
+    source_path: '/tmp/outputs/test.png',
+    filename: 'test.png',
+    character: 'Alice',
+    topic: 'Tea',
+    rating: 'Safe',
+    prompt: 'VERY_LONG_PROMPT_ECHO',
+    uc: 'VERY_LONG_UC_ECHO',
+    stylePrompt: '<artist>LONG_STYLE</artist>',
+    characterPrompts: [{ prompt: 'CHAR_ECHO' }],
+    seed: 123456,
+    anlas: 0,
+    width: 832,
+    height: 1216,
+    steps: 28,
+    model: 'nai-diffusion-5-full'
+  };
+
+  const singleRendered = JSON.parse(formatGenerationToolResult(sampleResult));
+  assert.equal(singleRendered.ok, true);
+  assert.equal(singleRendered.filePath, '/tmp/outputs/test.png');
+  assert.equal(singleRendered.seed, 123456);
+  assert.equal(singleRendered.prompt, undefined);
+  assert.equal(singleRendered.uc, undefined);
+  assert.equal(singleRendered.stylePrompt, undefined);
+  assert.equal(singleRendered.characterPrompts, undefined);
+
+  const batchRendered = JSON.parse(formatGenerationToolResult({
+    ...sampleResult,
+    count: 2,
+    results: [
+      sampleResult,
+      { ...sampleResult, filePath: '/tmp/outputs/test_2.png', seed: 123457 }
+    ]
+  }));
+  assert.equal(batchRendered.count, 2);
+  assert.equal(batchRendered.results.length, 2);
+  assert.equal(batchRendered.results[1].seed, 123457);
+  assert.equal(batchRendered.results[1].prompt, undefined);
+
+  const tools = createNovelAITools(new NovelAIClient());
+  for (const name of ['generate_image', 'img2img', 'inpaint']) {
+    const t = tools.find(x => x.name === name);
+    const refTypes = t.parameters.properties.preciseReferences.items.properties.type.enum;
+    assert.deepEqual(refTypes, ['character&style', 'character', 'style', 'costume', 'character_mainoutfit', 'character&style_anyoutfit']);
+    const out = t.output.render({}, sampleResult);
+    const parsed = JSON.parse(out[0].text);
+    assert.equal(parsed.prompt, undefined, `${name} render must omit prompt echo`);
+    assert.equal(parsed.filePath, sampleResult.filePath);
+  }
+});
+
+test('sessionBridge ephemeral one-shot evolution applies once for agent and auto-releases on subsequent creations', () => {
+  const client = new NovelAIClient();
+
+  client.updateBridgeState({
+    ephemeral: {
+      active: true,
+      remainingUses: 1,
+      ttlMs: 60000,
+      locks: { lockStyle: true, lockAspect: true },
+      overrides: {
+        stylePrompt: '<artist>ephemeral_test</artist>',
+        width: 1216,
+        height: 832
+      }
+    }
+  });
+  assert.equal(client.getBridgeState().ephemeral.active, true);
+  assert.equal(client.getBridgeState().locks.enabled, false);
+
+  const preSuccessRun = client.applyAgentBridgeLocks(
+    { positivePrompt: '1girl, solo' },
+    { consumeEphemeral: false }
+  );
+  assert.equal(preSuccessRun.stylePrompt, '<artist>ephemeral_test</artist>');
+  assert.equal(preSuccessRun.width, 1216);
+  assert.equal(preSuccessRun.height, 832);
+  assert.equal(client.getBridgeState().ephemeral.active, true);
+
+  const customOverrideRun = client.applyAgentBridgeLocks(
+    { positivePrompt: '1girl, solo', stylePrompt: '<artist>custom</artist>', width: 1024, height: 1024 },
+    { consumeEphemeral: false }
+  );
+  assert.equal(customOverrideRun.stylePrompt, '<artist>custom</artist>');
+  assert.equal(customOverrideRun.width, 1024);
+  assert.equal(customOverrideRun.height, 1024);
+
+  client._consumeEphemeralLock();
+  assert.equal(client.getBridgeState().ephemeral.active, false);
+
+  const secondRun = client.applyAgentBridgeLocks(
+    { positivePrompt: '1boy, solo', width: 832, height: 1216 },
+    { consumeEphemeral: true }
+  );
+  assert.equal(secondRun.stylePrompt, undefined);
+  assert.equal(secondRun.width, 832);
+  assert.equal(secondRun.height, 1216);
+});
+
+test('nai5 compaction resolveNai5Budget scales safely across 1M, 128k, and 32k windows', () => {
+  const cfg = resolveNai5CompactionConfig();
+  assert.equal(cfg.maxThresholdTokens, 56000);
+  assert.equal(cfg.retainTokens, 10000);
+
+  const b1m = resolveNai5Budget(cfg, 1048576, 262144);
+  assert.equal(b1m.thresholdTokens, 56000);
+  assert.equal(b1m.retainTokens, 10000);
+
+  const b128k = resolveNai5Budget(cfg, 131072, 16384);
+  assert.equal(b128k.thresholdTokens, 56000);
+  assert.equal(b128k.retainTokens, 10000);
+
+  const b32k = resolveNai5Budget(cfg, 32768, 4096);
+  assert.ok(b32k !== null);
+  assert.ok(b32k.thresholdTokens < 32768);
+  assert.ok(b32k.retainTokens < b32k.thresholdTokens);
+  assert.ok(b32k.thresholdTokens <= Math.floor(32768 * cfg.fallbackThresholdRatio));
+});
+
+test('nai5 compaction selectBalancedCompactableRange preserves system head and tool-call/result pairs', () => {
+  const events = new Map([
+    [0, { seq: 0, type: 'system/message', data: {} }],
+    [1, { seq: 1, type: 'user/message', data: {} }],
+    [2, { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'tool-call', id: 'c1' }] } } }],
+    [3, { seq: 3, type: 'tool/result', data: {} }],
+    [4, { seq: 4, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'done 1' }] } } }],
+    [5, { seq: 5, type: 'user/message', data: {} }],
+    [6, { seq: 6, type: 'assistant/message', data: { message: { content: [{ type: 'tool-call', id: 'c2' }] } } }],
+    [7, { seq: 7, type: 'tool/result', data: {} }]
+  ]);
+  const session = {
+    surface: { nodes: [0, 1, 2, 3, 4, 5, 6, 7] },
+    eventAt: (seq) => events.get(seq)
+  };
+  const measurement = {
+    nodes: [
+      { seq: 0, tokens: 5000 },
+      { seq: 1, tokens: 2000 },
+      { seq: 2, tokens: 4000 },
+      { seq: 3, tokens: 8000 },
+      { seq: 4, tokens: 2000 },
+      { seq: 5, tokens: 1000 },
+      { seq: 6, tokens: 2000 },
+      { seq: 7, tokens: 4000 }
+    ]
+  };
+  const range = selectBalancedCompactableRange(session, measurement, 10000);
+  assert.deepEqual(range, { start: 1, end: 1 });
+  assert.equal(selectBalancedCompactableRange(session, measurement, 50000), null);
+});
+
+test('nai5 compaction assembleSummaryStream assembles text, filters reasoning, and rejects truncation/errors', async () => {
+  async function* okStream() {
+    yield { type: 'block-start', index: 0, blockType: 'reasoning' };
+    yield { type: 'reasoning-delta', index: 0, text: 'internal thought' };
+    yield { type: 'block-start', index: 1, blockType: 'text' };
+    yield { type: 'text-delta', index: 1, text: '## Active Characters\n- Alice' };
+    yield { type: 'usage', usage: { inputTokens: 100, outputTokens: 20 } };
+    yield { type: 'finish', reason: { kind: 'stop' } };
+  }
+  const ok = await assembleSummaryStream(okStream());
+  assert.equal(ok.summary.length, 1);
+  assert.equal(ok.summary[0].text, '## Active Characters\n- Alice');
+  assert.equal(ok.rawOutput.length, 2);
+  assert.deepEqual(ok.usage, { inputTokens: 100, outputTokens: 20 });
+
+  async function* maxTokensStream() {
+    yield { type: 'text-delta', index: 0, text: 'partial' };
+    yield { type: 'finish', reason: { kind: 'max-tokens' } };
+  }
+  await assert.rejects(() => assembleSummaryStream(maxTokensStream()), (err) => err.code === 'MAX_TOKENS');
+
+  async function* errStream() {
+    yield { type: 'finish', reason: { kind: 'error', failure: { code: 'RATE_LIMIT', message: 'slow down' } } };
+  }
+  await assert.rejects(() => assembleSummaryStream(errStream()), (err) => err.code === 'RATE_LIMIT');
+});
+
+test('nai5 compaction apply(ctx) wires pre-step pruning/summarization, overflow recovery, and effect cleanup', async () => {
+  const listeners = new Map();
+  const effectCleanups = [];
+  let currentTotalTokens = 62000;
+  let replaceGeneration = 0;
+  let compactRegionCalls = 0;
+  let pruneCalls = 0;
+  const streamRequests = [];
+
+  const events = new Map([
+    [0, { seq: 0, type: 'system/message', data: {} }],
+    [1, { seq: 1, type: 'user/message', data: {} }],
+    [2, { seq: 2, type: 'assistant/message', data: { message: { content: [{ type: 'text', text: 'ok' }] } } }],
+    [3, { seq: 3, type: 'user/message', data: {} }]
+  ]);
+  const session = {
+    id: 'sess-test',
+    seq: 4,
+    surface: {
+      nodes: [0, 1, 2, 3],
+      get replaceGeneration() { return replaceGeneration; }
+    },
+    requestHeader: () => ({ config: { provider: 'openai', model: 'test-model', maxTokens: 262144 } }),
+    toolHistory: () => [],
+    eventAt: (seq) => events.get(seq)
+  };
+
+  const originalSummarize = async () => ({ summary: [{ type: 'text', text: 'orig' }] });
+  const originalCompactIfNeeded = async () => null;
+  const compaction = {
+    summarize: originalSummarize,
+    compactIfNeeded: originalCompactIfNeeded,
+    compactRegion: async (start, end) => {
+      compactRegionCalls += 1;
+      replaceGeneration += 1;
+      currentTotalTokens = 12000;
+      return { shadowedRange: { start, end }, shadowedSeqs: [start, end], shadowedTokenCount: 50000 };
+    }
+  };
+
+  const pruner = {
+    pruneSession: () => {
+      pruneCalls += 1;
+      if (pruneCalls === 1) currentTotalTokens = 40000;
+    }
+  };
+
+  const ctx = {
+    compaction,
+    get: (name) => (name === 'toolResultPruner' ? pruner : undefined),
+    tokenMeter: {
+      measure: () => ({
+        totalTokens: currentTotalTokens,
+        nodes: [
+          { seq: 0, tokens: 4000 },
+          { seq: 1, tokens: Math.max(1000, currentTotalTokens - 16000) },
+          { seq: 2, tokens: 6000 },
+          { seq: 3, tokens: 6000 }
+        ]
+      })
+    },
+    llm: {
+      resolveModelInfo: async () => ({ context: { contextWindow: 1048576 }, defaultMaxTokens: 262144 }),
+      stream: (opts) => {
+        streamRequests.push(opts);
+        return (async function* () {
+          yield { type: 'text-delta', index: 0, text: '## Active Characters & Appearance Locks\n- Alice' };
+          yield { type: 'finish', reason: { kind: 'stop' } };
+        })();
+      }
+    },
+    sessions: {},
+    logger: { info() {}, warn() {} },
+    on: (ev, fn) => {
+      const list = listeners.get(ev) || [];
+      list.push(fn);
+      listeners.set(ev, list);
+    },
+    effect: (fn) => { effectCleanups.push(fn()); }
+  };
+
+  applyNai5Compaction(ctx, {});
+
+  const preStep = listeners.get('agent/pre-step')[0];
+  await preStep({ agent: { session, options: {} }, signal: { aborted: false } }, async () => ({ kind: 'continue' }));
+  assert.equal(pruneCalls, 1);
+  assert.equal(compactRegionCalls, 0);
+
+  currentTotalTokens = 65000;
+  await preStep({ agent: { session, options: {} }, signal: { aborted: false } }, async () => ({ kind: 'continue' }));
+  assert.equal(pruneCalls, 2);
+  assert.equal(compactRegionCalls, 1);
+
+  const prefixSystem = { role: 'system', content: [{ type: 'text', text: 'sys' }] };
+  const dummyTools = [{ name: 'generate_image' }];
+  const sumRes = await compaction.summarize(
+    { messages: [prefixSystem], tools: dummyTools },
+    { session, options: {} }
+  );
+  assert.equal(sumRes.llmStreamCall, true);
+  assert.equal(streamRequests.length, 1);
+  assert.equal(streamRequests[0].purpose, 'compaction');
+  assert.deepEqual(streamRequests[0].tools, dummyTools);
+  assert.equal(streamRequests[0].messages[0], prefixSystem);
+  assert.equal(streamRequests[0].messages[1].content[0].text, NAI5_COMPACTION_INSTRUCTION);
+
+  const reqErr = listeners.get('agent/request-error')[0];
+  const errAction = await reqErr(
+    { agent: { session, options: {} }, failure: { code: 'CONTEXT_WINDOW_EXCEEDED' }, signal: { aborted: false } },
+    async () => ({ kind: 'fail' })
+  );
+  assert.deepEqual(errAction, { kind: 'retry' });
+  assert.equal(compactRegionCalls, 2);
+
+  for (const cleanup of effectCleanups) cleanup();
+  assert.equal(compaction.summarize, originalSummarize);
+  assert.equal(compaction.compactIfNeeded, originalCompactIfNeeded);
+});
+
+test('client.js enhanceWithCodex strips no text only when Text: is present', () => {
+  const tmpData = fs.mkdtempSync(path.join(os.tmpdir(), 'nai5-enhance-'));
+  try {
+    saveExternalPresets('artist', [
+      { id: '01', code: '01', name: 'Soft Test', group: 'Test', prompt: '<artist> example </artist> <style> painterly, no text </style>' }
+    ], { dataDir: tmpData });
+
+    const client = new NovelAIClient({ dataDir: tmpData });
+    const normal = client.enhanceWithCodex({
+      positivePrompt: '1girl, solo, standing in garden',
+      style: '01'
+    });
+    assert.match(normal.stylePrompt, /\bno text\b/i);
+
+    const withText = client.enhanceWithCodex({
+      positivePrompt: '1girl, solo, holding sign, Text: "Hello"',
+      style: '01'
+    });
+    assert.doesNotMatch(withText.stylePrompt, /\bno text\b/i);
+  } finally {
+    fs.rmSync(tmpData, { recursive: true, force: true });
+  }
+});
+
+test('archiveManager indexes comics/ subdir and clears metadata/favorites caches on setOutputDir', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nai5-comics-idx-'));
+  const dirA = path.join(tmpRoot, 'outA');
+  const dirB = path.join(tmpRoot, 'outB');
+  const comicDirA = path.join(dirA, 'comics');
+  const charDirB = path.join(dirB, '2026-12-08', 'CharB');
+  fs.mkdirSync(comicDirA, { recursive: true });
+  fs.mkdirSync(charDirB, { recursive: true });
+
+  const pngBuf = makeMinimalPng([], 64, 64);
+  const comicImg = path.join(comicDirA, 'comic_page_01_lettered.png');
+  const charBImg = path.join(charDirB, '120000_CharB_walk_Safe_01_s55.png');
+  fs.writeFileSync(comicImg, pngBuf);
+  fs.writeFileSync(charBImg, pngBuf);
+
+  try {
+    archiveManager.setOutputDir(dirA);
+    archiveManager.toggleFavorite(comicImg);
+    const qA = archiveManager.queryGallery({ character: 'comics' });
+    assert.equal(qA.records.length, 1);
+    assert.equal(qA.records[0].character, 'comics');
+    assert.equal(archiveManager.listFavorites().length, 1);
+
+    archiveManager.setOutputDir(dirB);
+    assert.equal(archiveManager.listFavorites().length, 0);
+    const qB = archiveManager.queryGallery({});
+    assert.equal(qB.records.length, 1);
+    assert.equal(qB.records[0].character, 'CharB');
+  } finally {
+    archiveManager.dispose();
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('package.json exports ./compaction and cordis.patch.yml sets hostTheme default OFF with compaction group', () => {
+  const rootDir = path.resolve(import.meta.dirname, '..');
+  const pkg = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  assert.equal(pkg.exports['./compaction'], './lib/compaction.js');
+
+  const patch = fs.readFileSync(path.join(rootDir, 'cordis.patch.yml'), 'utf8');
+  for (const required of [
+    'enabled: false',
+    'replaceBrand: false',
+    '@deepseek-ai/dsh-compaction-tool-result-pruner',
+    '@deepseek-ai/dsh-compaction-basic',
+    'dsh-nai5-studio/compaction',
+    '@deepseek-ai/dsh-command-compact',
+    'maxThresholdTokens: 56000',
+    'auto: false',
+    'tool-fs',
+    'tool-fs-search',
+    'tool-web'
+  ]) {
+    assert.ok(patch.includes(required), `cordis.patch.yml missing expected entry: ${required}`);
+  }
 });

@@ -139,8 +139,6 @@ window.__ModuleLoader__.load({
   display: flex;
   flex-direction: column;
   background: var(--fx-window-tint);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
   border: 1px solid var(--fx-border-outer);
   border-radius: 16px;
   box-shadow: var(--fx-shadow-main), inset 0 1px 0 var(--fx-inner-highlight);
@@ -280,20 +278,19 @@ window.__ModuleLoader__.load({
 .nai5-petal {
   position: absolute;
   top: -24px;
+  will-change: transform;
 }
 
 .nai5-petal.is-maple {
   color: var(--fx-maple);
   opacity: 0.42;
   animation: nai5MapleDrift linear infinite;
-  filter: drop-shadow(0 2px 6px rgba(194, 28, 52, 0.28));
 }
 
 .nai5-petal.is-snow {
   color: var(--fx-snow);
   opacity: 0.36;
   animation: nai5SnowDrift linear infinite;
-  filter: drop-shadow(0 0 4px rgba(108, 199, 255, 0.35));
 }
 
 @keyframes nai5MapleDrift {
@@ -318,23 +315,21 @@ window.__ModuleLoader__.load({
 .nai5-resize-se { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; z-index: 31; }
 .nai5-resize-sw { position: absolute; left: 0; bottom: 0; width: 16px; height: 16px; cursor: nesw-resize; z-index: 31; }
 
-/* ---------- 5. 顶部和式毛玻璃标题栏与和风朱印 ---------- */
+/* ---------- 5. 顶部和式标题栏与和风朱印 (Centered 3-Zone Grid, Zero Nested Backdrop Blur) ---------- */
 .nai5-win-header {
   position: relative;
   z-index: 60;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  justify-content: space-between;
-  height: 48px;
+  height: 50px;
   padding: 0 14px;
   background: var(--fx-glass-header);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
   border-bottom: 1px solid var(--fx-border-card);
   box-shadow: 0 1px 0 rgba(214, 182, 124, 0.14);
   cursor: move;
   flex: none;
-  gap: 8px;
+  gap: 10px;
 }
 
 /* 霜刃水引装饰线 (Ice-Gold-Crimson Edge Line) */
@@ -401,7 +396,7 @@ window.__ModuleLoader__.load({
   }
 }
 
-/* 顶部中段切换器 */
+/* 顶部中段切换器 (Inset Pill Capsule) */
 .nai5-seg-nav {
   display: flex;
   align-items: center;
@@ -409,8 +404,7 @@ window.__ModuleLoader__.load({
   padding: 3px;
   background: var(--fx-glass-input);
   border: 1px solid var(--fx-border-card);
-  border-radius: 10px;
-  backdrop-filter: blur(12px);
+  border-radius: 999px;
 }
 
 .nai5-seg-btn {
@@ -418,7 +412,7 @@ window.__ModuleLoader__.load({
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  border-radius: 7px;
+  border-radius: 999px;
   border: none;
   background: transparent;
   color: var(--fx-text-secondary);
@@ -441,11 +435,72 @@ window.__ModuleLoader__.load({
   box-shadow: 0 4px 14px -4px rgba(194, 28, 52, 0.72), inset 0 1px 0 rgba(255, 242, 220, 0.34);
 }
 
+.nai5-seg-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  line-height: 1.5;
+}
+
+.nai5-seg-btn.active .nai5-seg-badge {
+  background: rgba(255, 255, 255, 0.24);
+}
+
 .nai5-win-actions {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-self: end;
+  gap: 7px;
   flex: none;
+}
+
+.nai5-header-pill-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: var(--fx-glass-input);
+  border: 1px solid var(--fx-border-card);
+  box-shadow: inset 0 1px 0 var(--fx-inner-highlight);
+}
+
+.nai5-header-pill-group > .nai5-btn,
+.nai5-header-pill-group .nai5-account-btn,
+.nai5-header-pill-group .nai5-scene-wrap > .nai5-btn {
+  border-radius: 999px;
+  height: 24px;
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.nai5-header-pill-group .nai5-header-icon-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.nai5-header-divider {
+  width: 1px;
+  height: 13px;
+  background: var(--fx-border-card);
+  margin: 0 1px;
+  flex: none;
+}
+
+.nai5-win-ctrls-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+  padding-left: 6px;
+  border-left: 1px solid var(--fx-border-subtle);
 }
 
 .nai5-win-ctrl {
@@ -547,11 +602,13 @@ window.__ModuleLoader__.load({
   flex: none;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-  padding: 8px var(--fx-pad) 6px;
-  border-bottom: 1px solid var(--fx-border-subtle);
-  background: var(--fx-glass-header);
-  backdrop-filter: blur(12px);
+  gap: 3px;
+  margin: 8px var(--fx-pad) 2px;
+  padding: 3px;
+  border-radius: 11px;
+  border: 1px solid var(--fx-border-card);
+  background: var(--fx-glass-input);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .nai5-insp-tab {
@@ -560,7 +617,7 @@ window.__ModuleLoader__.load({
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 6px 8px;
+  padding: 5.5px 8px;
   border-radius: 8px;
   border: 1px solid transparent;
   background: transparent;
@@ -581,7 +638,7 @@ window.__ModuleLoader__.load({
   background: var(--fx-glass-card);
   border-color: rgba(224, 40, 79, 0.42);
   color: var(--fx-crimson-soft);
-  box-shadow: 0 3px 10px -4px rgba(216, 31, 67, 0.35), inset 0 1px 0 var(--fx-inner-highlight);
+  box-shadow: 0 3px 10px -4px rgba(216, 31, 67, 0.32), inset 0 1px 0 var(--fx-inner-highlight);
 }
 
 .nai5-tab-badge {
@@ -619,9 +676,7 @@ window.__ModuleLoader__.load({
   padding: 9px var(--fx-pad) 11px;
   border-top: 1px solid var(--fx-border-card);
   background: var(--fx-glass-header);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  box-shadow: 0 -8px 24px -14px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 -8px 24px -14px rgba(0, 0, 0, 0.25);
 }
 
 .nai5-quick-chips {
@@ -666,6 +721,16 @@ window.__ModuleLoader__.load({
   font-size: 13px !important;
   border-radius: 10px !important;
   justify-content: space-between !important;
+}
+
+.nai5-cta-kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  color: rgba(255, 245, 248, 0.85);
 }
 
 .nai5-cta-cost {
@@ -774,10 +839,9 @@ window.__ModuleLoader__.load({
   gap: 10px;
   flex-wrap: wrap;
   padding: 6px 10px;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--fx-glass-card);
   border: 1px solid var(--fx-border-card);
-  backdrop-filter: blur(12px);
 }
 
 .nai-subbar-slider {
@@ -796,26 +860,32 @@ window.__ModuleLoader__.load({
   position: relative;
   flex: 1;
   min-height: 0;
-  border-radius: 12px;
-  background: var(--fx-glass-input);
-  border: 1px solid var(--fx-border-card);
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.06) 0%, rgba(8, 16, 26, 0.26) 55%, rgba(108, 199, 255, 0.05) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  padding: 10px;
-  box-shadow: inset 0 1px 0 var(--fx-inner-highlight);
+  padding: 8px;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.12), inset 0 1px 0 var(--fx-inner-highlight);
+}
+
+.nai5-theme-light .nai5-stage-viewport {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.24) 0%, rgba(242, 248, 255, 0.12) 55%, rgba(255, 255, 255, 0.20) 100%);
+  border-color: rgba(255, 255, 255, 0.56);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 0 24px rgba(255, 255, 255, 0.12);
 }
 
 .nai5-stage-viewport::before,
 .nai5-stage-viewport::after {
   content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   pointer-events: none;
   z-index: 2;
-  opacity: 0.72;
+  opacity: 0.52;
 }
 
 .nai5-stage-viewport::before {
@@ -840,15 +910,16 @@ window.__ModuleLoader__.load({
   width: auto;
   height: auto;
   object-fit: contain;
-  border-radius: 8px;
-  filter: drop-shadow(0 14px 32px rgba(0, 0, 0, 0.45));
+  border-radius: 10px;
+  box-shadow: 0 16px 38px -12px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.08);
   cursor: zoom-in;
   display: block;
-  transition: transform 0.18s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
 }
 
 .nai5-stage-img:hover {
   transform: scale(1.008);
+  box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.56), 0 0 0 1px var(--fx-border-gold);
 }
 
 .nai5-stage-empty {
@@ -909,20 +980,18 @@ window.__ModuleLoader__.load({
   color: var(--fx-crimson-soft);
 }
 
-/* 磨砂毛玻璃卡片 + 和式花菱纹理细节 */
+/* 卡片与输入槽 (去除内部嵌套 backdrop-filter 以保持 120fps 顺滑体验) */
 .nai5-card {
   position: relative;
   background: var(--fx-glass-card);
-  backdrop-filter: blur(16px) saturate(155%);
-  -webkit-backdrop-filter: blur(16px) saturate(155%);
   border: 1px solid var(--fx-border-card);
-  border-radius: 12px;
+  border-radius: 13px;
   padding: var(--fx-card-pad);
   display: flex;
   flex-direction: column;
   gap: 8px;
   box-shadow:
-    0 10px 28px -18px rgba(0, 0, 0, 0.35),
+    0 10px 28px -18px rgba(0, 0, 0, 0.30),
     inset 0 1px 0 var(--fx-inner-highlight);
   transition: background 0.18s ease, border-color 0.18s ease;
 }
@@ -930,6 +999,15 @@ window.__ModuleLoader__.load({
 .nai5-card:hover {
   background: var(--fx-glass-card-hover);
   border-color: rgba(224, 40, 79, 0.24);
+}
+
+.nai5-card.is-presets-card {
+  padding: 9px 11px;
+}
+
+.nai5-card.is-prompt-card {
+  flex: 1 1 168px;
+  min-height: 152px;
 }
 
 .nai5-label-bar {
@@ -949,6 +1027,17 @@ window.__ModuleLoader__.load({
   color: var(--fx-text-primary);
 }
 
+.nai5-prompt-count {
+  font-size: 10px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(214, 182, 124, 0.14);
+  border: 1px solid var(--fx-border-card);
+  color: var(--fx-text-secondary);
+}
+
 /* 日式武田菱 (Hishi) 金红双色微章 */
 .nai5-label-title::before {
   content: '';
@@ -965,9 +1054,9 @@ window.__ModuleLoader__.load({
 .nai5-select {
   width: 100%;
   background: var(--fx-glass-input);
-  backdrop-filter: blur(10px);
   border: 1px solid var(--fx-border-card);
-  border-radius: 8px;
+  border-radius: 9px;
+  box-shadow: inset 0 1px 2.5px rgba(0, 0, 0, 0.12);
   color: var(--fx-text-primary);
   font-size: 12px;
   padding: 7px 10px;
@@ -1055,6 +1144,12 @@ window.__ModuleLoader__.load({
 
 .nai5-btn.ghost:hover {
   background: rgba(224, 40, 79, 0.10);
+  color: var(--fx-text-primary);
+}
+
+.nai5-btn.is-subtle-active {
+  border-color: var(--fx-border-gold);
+  background: rgba(214, 182, 124, 0.16);
   color: var(--fx-text-primary);
 }
 
@@ -1652,7 +1747,7 @@ window.__ModuleLoader__.load({
   box-shadow: 0 0 8px rgba(224, 40, 79, 0.6);
 }
 
-/* ---------- 全屏灯箱 (强制深色暗房高对比度按钮，解决浅色系统下看不见按钮问题) ---------- */
+/* ---------- 全屏暗房灯箱 (Cinema Liquid Glass + Context Menu) ---------- */
 .nai5-lightbox-overlay {
   position: fixed;
   top: var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-height, 36px));
@@ -1660,9 +1755,10 @@ window.__ModuleLoader__.load({
   right: 0;
   bottom: 0;
   background:
-    radial-gradient(900px 500px at 50% 0%, rgba(108, 199, 255, 0.10), transparent 65%),
-    rgba(6, 12, 19, 0.94);
-  backdrop-filter: blur(22px);
+    radial-gradient(1100px 640px at 50% 42%, rgba(28, 42, 62, 0.34), transparent 70%),
+    rgba(6, 10, 17, 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   z-index: 999999;
   display: flex;
   flex-direction: column;
@@ -1672,17 +1768,16 @@ window.__ModuleLoader__.load({
 }
 
 .nai5-lightbox-overlay .nai5-btn {
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(214, 182, 124, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: #eff5fa;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  border-radius: 9px;
 }
 
 .nai5-lightbox-overlay .nai5-btn:hover:not(:disabled) {
-  background: rgba(212, 36, 61, 0.28);
-  border-color: #d6b67c;
+  background: rgba(212, 36, 61, 0.24);
+  border-color: rgba(214, 182, 124, 0.56);
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(194, 28, 52, 0.45);
 }
 
 .nai5-lightbox-overlay .nai5-btn.primary {
@@ -1691,35 +1786,479 @@ window.__ModuleLoader__.load({
   color: #ffffff;
 }
 
+.nai5-lightbox-topbar {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.nai5-lb-island {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  max-width: 100%;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 21, 34, 0.72) 52%, rgba(108, 199, 255, 0.09) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 14px 36px -12px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+.nai5-lb-identity {
+  min-width: 0;
+  max-width: 58vw;
+}
+
+.nai5-lb-counter {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f3d299;
+  background: rgba(200, 35, 55, 0.28);
+  border: 1px solid rgba(214, 182, 124, 0.45);
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  flex: none;
+}
+
+.nai5-lb-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nai5-lb-specs {
+  font-size: 11px;
+  color: #cbd5e1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  white-space: nowrap;
+}
+
+.nai5-lb-seed-chip {
+  flex: none;
+  border: 1px solid rgba(214, 182, 124, 0.30);
+  background: rgba(214, 182, 124, 0.12);
+  color: #f3d299;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.nai5-lb-seed-chip:hover {
+  background: rgba(212, 36, 61, 0.26);
+  border-color: #d6b67c;
+  color: #ffffff;
+}
+
+.nai5-lb-controls {
+  gap: 4px;
+  padding: 4px 7px;
+  flex: none;
+}
+
+.nai5-lb-icon-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #e2e8f0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  transition: all 0.14s ease;
+  flex: none;
+}
+
+.nai5-lb-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.nai5-lb-icon-btn.is-active {
+  background: rgba(212, 36, 61, 0.34);
+  border-color: rgba(214, 182, 124, 0.55);
+  color: #ffffff;
+}
+
+.nai5-lb-icon-btn.is-fav-active {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.nai5-lb-icon-btn.is-danger:hover {
+  background: rgba(212, 36, 61, 0.32);
+  border-color: rgba(248, 113, 113, 0.52);
+  color: #fecaca;
+}
+
+.nai5-lb-zoom-readout {
+  min-width: 46px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.nai5-lb-zoom-readout:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.nai5-lb-divider {
+  width: 1px;
+  height: 15px;
+  background: rgba(255, 255, 255, 0.16);
+  margin: 0 2px;
+  flex: none;
+}
+
+.nai5-lightbox-canvas {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nai5-lb-stage-frame {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nai5-lb-img-thumb,
+.nai5-lb-img-full {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  display: block;
+}
+
+.nai5-lb-img-thumb {
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.85);
+  transition: opacity 0.22s ease-out;
+}
+
+.nai5-lb-img-full {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+.nai5-lb-loading-badge {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(10, 18, 28, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #eff5fa;
+  font-size: 10.5px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .nai5-lightbox-nav-arrow {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
   width: 44px;
-  height: 76px;
-  border-radius: 12px;
-  background: rgba(9, 17, 26, 0.84);
-  border: 1px solid rgba(214, 182, 124, 0.34);
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.14) 0%, rgba(12, 21, 34, 0.74) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   z-index: 15;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 12px 28px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   transition: all 0.16s ease;
 }
 
 .nai5-lightbox-nav-arrow:hover {
   background: linear-gradient(135deg, rgba(212, 36, 61, 0.88), rgba(143, 16, 36, 0.92));
   border-color: #d6b67c;
-  transform: translateY(-50%) scale(1.06);
+  transform: translateY(-50%) scale(1.07);
   box-shadow: 0 12px 32px rgba(194, 28, 52, 0.6);
 }
 
 .nai5-lightbox-nav-arrow.prev { left: 20px; }
 .nai5-lightbox-nav-arrow.next { right: 20px; }
+
+.nai5-lightbox-inspector {
+  position: absolute;
+  top: 66px;
+  right: 18px;
+  bottom: 82px;
+  width: 356px;
+  border-radius: 18px;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.10) 0%, rgba(11, 20, 32, 0.86) 52%, rgba(108, 199, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.26), 0 24px 60px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  padding: 14px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 25;
+  color: #eff5fa;
+  user-select: text;
+}
+
+.nai5-lb-insp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.nai5-lb-insp-head strong {
+  font-size: 13px;
+  color: #f3d299;
+}
+
+.nai5-lb-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.nai5-lb-meta-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  min-width: 0;
+}
+
+.nai5-lb-meta-cell.is-clickable {
+  cursor: pointer;
+}
+
+.nai5-lb-meta-cell.is-clickable:hover {
+  border-color: rgba(214, 182, 124, 0.5);
+  background: rgba(212, 36, 61, 0.16);
+}
+
+.nai5-lb-meta-cell span {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.nai5-lb-meta-cell strong {
+  font-size: 11px;
+  color: #f1f5f9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nai5-lb-insp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: rgba(8, 15, 25, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.nai5-lb-insp-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.nai5-lb-insp-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  max-height: 145px;
+  overflow-y: auto;
+  word-break: break-word;
+  user-select: text;
+}
+
+.nai5-lightbox-bottombar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.nai5-lb-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  max-width: 100%;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 21, 34, 0.76) 52%, rgba(108, 199, 255, 0.09) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 18px 46px -12px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+.nai5-lb-dock-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+}
+
+.nai5-lb-pop-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.nai5-lb-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  width: 214px;
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(10, 18, 30, 0.90) 56%, rgba(108, 199, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.26), 0 22px 54px rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(20px) saturate(185%);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 60;
+}
+
+.nai5-lb-ctx-menu {
+  position: fixed;
+  z-index: 1000010;
+  width: 248px;
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(10, 18, 30, 0.90) 56%, rgba(108, 199, 255, 0.08) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 24px 60px rgba(0, 0, 0, 0.80);
+  backdrop-filter: blur(22px) saturate(185%);
+  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: fxHudSlideUp 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nai5-lb-ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6.5px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #eff5fa;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.nai5-lb-ctx-item:hover {
+  background: rgba(212, 36, 61, 0.24);
+  border-color: rgba(214, 182, 124, 0.32);
+  color: #ffffff;
+}
+
+.nai5-lb-ctx-item.is-danger {
+  color: #fda4af;
+}
+
+.nai5-lb-ctx-item.is-danger:hover {
+  background: rgba(212, 36, 61, 0.34);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #ffffff;
+}
+
+.nai5-lb-ctx-item > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nai5-lb-ctx-shortcut {
+  flex: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  color: #94a3b8;
+  max-width: 82px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nai5-lb-ctx-sep {
+  height: 1px;
+  margin: 3px 6px;
+  background: rgba(255, 255, 255, 0.12);
+}
 
 /* ---------- 14. 滚动条 ---------- */
 .nai5-col-left::-webkit-scrollbar,
@@ -1854,6 +2393,12 @@ window.__ModuleLoader__.load({
   font-weight: 600;
 }
 
+.nai5-lock-chip.active.is-ephemeral {
+  background: rgba(214, 182, 124, 0.18);
+  border-color: var(--fx-gold);
+  color: var(--fx-text-primary);
+}
+
 /* ==================== CODEX EXPLORER & TAG BROWSER ==================== */
 .nai5-codex-categories {
   display: flex;
@@ -1915,11 +2460,10 @@ window.__ModuleLoader__.load({
 }
 .nai5-codex-card {
   padding: 12px 14px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: var(--fx-glass-card);
   border: 1px solid var(--fx-border-card);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  contain: layout paint;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2481,19 +3025,20 @@ window.__ModuleLoader__.load({
 .nai-compare-badge.is-left { left: 8px; }
 .nai-compare-badge.is-right { right: 8px; }
 
-/* ---------- Single-Row Glass Action Dock & Popovers ---------- */
+/* ---------- Single-Row Aligned Glass Action Dock & Popovers ---------- */
 .nai-action-dock {
   flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  align-self: stretch;
   gap: 8px;
-  padding: 6px 9px;
-  border-radius: 10px;
+  padding: 6px 10px;
+  border-radius: 12px;
   background: var(--fx-glass-card);
   border: 1px solid var(--fx-border-card);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, 0.28), inset 0 1px 0 var(--fx-inner-highlight);
   position: relative;
   z-index: 30;
 }
@@ -2662,6 +3207,47 @@ window.__ModuleLoader__.load({
 .nai-ref-hint {
   font-size: 10.5px;
   color: var(--fx-crimson-soft);
+}
+
+.nai-ref-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nai-ref-outfit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  color: var(--fx-text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.nai-ref-outfit-toggle input[type="checkbox"] {
+  accent-color: var(--fx-crimson);
+  margin: 0;
+}
+
+.nai-ref-slider-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.nai-ref-num-input {
+  width: 52px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  border: 1px solid var(--fx-border-card);
+  background: var(--fx-glass-popover);
+  color: var(--fx-text-primary);
+  font-size: 10.5px;
+  text-align: right;
 }
 
 .nai-ref-empty {
@@ -3059,6 +3645,1837 @@ window.__ModuleLoader__.load({
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+/* ---------- 18. Mobile Viewport Adaptation (<= 820px / .is-mobile) ---------- */
+.nai5-mobile-wb-switch {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px 10px;
+  background: var(--fx-glass-header);
+  border-bottom: 1px solid var(--fx-border-card);
+}
+
+.nai5-mobile-wb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-border-card);
+  background: var(--fx-glass-input);
+  color: var(--fx-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nai5-mobile-wb-btn.active {
+  background: linear-gradient(135deg, var(--fx-crimson) 0%, var(--fx-crimson-deep) 100%);
+  border-color: rgba(214, 182, 124, 0.55);
+  color: #ffffff;
+}
+
+.nai5-floating-window.is-mobile {
+  border-radius: 0 !important;
+  border: none !important;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.nai5-floating-window.is-mobile .nai5-win-header {
+  display: flex;
+  justify-content: space-between;
+  height: auto;
+  min-height: 44px;
+  padding: max(6px, env(safe-area-inset-top, 0px)) 10px 6px;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  cursor: default;
+}
+
+.nai5-floating-window.is-mobile .nai5-brand-sub {
+  display: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-win-actions {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.nai5-floating-window.is-mobile .nai5-win-actions::-webkit-scrollbar {
+  display: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-seg-nav {
+  order: 3;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-seg-btn {
+  flex: 1;
+  justify-content: center;
+  padding: 5px 8px;
+  font-size: 11.5px;
+}
+
+/* Mobile Compact Floating Orb FAB */
+.nai5-orb-wrapper.is-mobile {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.nai5-orb-wrapper.is-mobile .nai5-floating-orb {
+  padding: 5px 10px 5px 5px;
+  gap: 6px;
+  touch-action: none;
+  box-shadow: 0 10px 26px -8px rgba(194, 28, 52, 0.55), var(--fx-shadow-main);
+}
+
+.nai5-orb-wrapper.is-mobile .nai5-orb-avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.nai5-workbench-body.is-mobile {
+  flex-direction: column;
+}
+
+.nai5-workbench-body.is-mobile .nai5-inspector {
+  width: 100% !important;
+  min-width: 0 !important;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.nai5-workbench-body.is-mobile .nai5-stage-col {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+
+.nai-inpaint-canvas {
+  touch-action: none;
+}
+
+.nai5-workbench-body.is-mobile .nai-action-dock {
+  width: 100%;
+  align-self: stretch;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nai5-workbench-body.is-mobile .nai-action-dock::-webkit-scrollbar {
+  display: none;
+}
+
+.nai5-workbench-body.is-mobile .nai-popover-up,
+.nai5-floating-window.is-mobile .nai-popover-up {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  width: auto !important;
+  max-width: none !important;
+  max-height: 68dvh;
+  overflow-y: auto;
+  z-index: 400;
+}
+
+.nai5-floating-window.is-mobile .nai5-gallery-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.nai5-floating-window.is-mobile .nai5-gallery-wrap {
+  padding: 10px;
+  gap: 10px;
+}
+
+.nai5-floating-window.is-mobile .nai5-char-pills-row:not(.is-expanded) {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.nai5-floating-window.is-mobile .nai5-char-pills-row:not(.is-expanded)::-webkit-scrollbar {
+  display: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-char-pills-row:not(.is-expanded) > button {
+  flex: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-gallery-filters-row > select {
+  flex: 1 1 110px;
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+.nai5-floating-window.is-mobile .nai5-codex-grid {
+  grid-template-columns: 1fr !important;
+}
+
+.nai5-floating-window.is-mobile .nai5-codex-categories {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.nai5-floating-window.is-mobile .nai5-codex-categories::-webkit-scrollbar {
+  display: none;
+}
+
+.nai5-floating-window.is-mobile .nai5-codex-cat-pill {
+  flex: none;
+}
+
+.nai5-floating-window.is-mobile .nai-ref-list {
+  grid-template-columns: 1fr !important;
+}
+
+.nai5-floating-window.is-mobile .nai5-scene-popover,
+.nai5-floating-window.is-mobile .nai5-account-popover {
+  position: fixed;
+  left: 10px;
+  right: 10px;
+  top: max(54px, env(safe-area-inset-top, 0px));
+  width: auto !important;
+  max-width: calc(100vw - 20px);
+  max-height: 78dvh;
+  overflow-y: auto;
+}
+
+@media (hover: none) {
+  .nai5-gallery-hover-dock {
+    display: none !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .nai5-floating-window.is-mobile .nai5-input,
+  .nai5-floating-window.is-mobile .nai5-textarea,
+  .nai5-floating-window.is-mobile .nai5-select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 820px) {
+  .nai5-toast-pill {
+    left: 12px;
+    right: 12px;
+    bottom: max(14px, env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+  }
+  .nai5-lightbox-overlay {
+    top: 0 !important;
+  }
+  .nai5-mobile-hide {
+    display: none !important;
+  }
+  .nai5-lightbox-topbar {
+    top: max(8px, env(safe-area-inset-top, 0px)) !important;
+    left: 10px !important;
+    right: 10px !important;
+    gap: 6px;
+  }
+  .nai5-lb-identity {
+    max-width: 48vw;
+    padding: 4px 8px;
+  }
+  .nai5-lb-controls {
+    padding: 3px 6px;
+  }
+  .nai5-lightbox-nav-arrow {
+    width: 34px;
+    height: 34px;
+  }
+  .nai5-lightbox-nav-arrow.prev { left: 10px; }
+  .nai5-lightbox-nav-arrow.next { right: 10px; }
+  .nai5-lightbox-inspector {
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-height: 62dvh;
+    border-left: none !important;
+    border-top: 1px solid rgba(214, 182, 124, 0.32) !important;
+    border-radius: 18px 18px 0 0;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .nai5-lightbox-bottombar {
+    left: 8px !important;
+    right: 8px !important;
+    bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .nai5-lb-dock {
+    width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .nai5-lb-dock::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---------- 19. Liquid Glass Material Optics ([data-material="liquid"], Static Optical Angles & Zero Nested Blur) ---------- */
+.nai5-floating-window[data-material="liquid"].nai5-theme-light {
+  --fx-lg-studio-bg: linear-gradient(138deg, rgba(255, 255, 255, 0.62) 0%, rgba(244, 249, 255, 0.38) 52%, rgba(255, 255, 255, 0.52) 100%);
+  --fx-lg-studio-card:
+    radial-gradient(110% 70% at 30% 0%, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.66) 0%, rgba(246, 250, 255, 0.44) 54%, rgba(255, 255, 255, 0.58) 100%);
+  --fx-lg-studio-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 1px 0 1px rgba(255, 255, 255, 0.58),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.38),
+    inset -1px 0 1.5px rgba(214, 182, 124, 0.22);
+  --fx-lg-studio-border: rgba(255, 255, 255, 0.68);
+  --fx-lg-studio-filter: blur(18px) saturate(185%);
+}
+
+.nai5-floating-window[data-material="liquid"].nai5-theme-dark {
+  --fx-lg-studio-bg: linear-gradient(138deg, rgba(255, 255, 255, 0.11) 0%, rgba(10, 19, 30, 0.48) 50%, rgba(108, 199, 255, 0.10) 100%);
+  --fx-lg-studio-card:
+    radial-gradient(110% 70% at 30% 0%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.10) 0%, rgba(12, 22, 35, 0.52) 54%, rgba(108, 199, 255, 0.08) 100%);
+  --fx-lg-studio-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 1px 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px rgba(108, 199, 255, 0.16),
+    inset -1px 0 1.5px rgba(214, 182, 124, 0.14);
+  --fx-lg-studio-border: rgba(255, 255, 255, 0.24);
+  --fx-lg-studio-filter: blur(18px) saturate(185%);
+}
+
+.nai5-floating-window[data-material="liquid"] {
+  border-radius: 22px;
+  border: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim), 0 32px 84px -18px rgba(2, 8, 18, 0.56);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-win-header {
+  background: var(--fx-lg-studio-bg);
+  border-bottom: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-card {
+  border-radius: 16px;
+  background: var(--fx-lg-studio-card);
+  border: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim), 0 12px 30px -16px rgba(2, 8, 18, 0.22);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-inspector-tabs,
+.nai5-floating-window[data-material="liquid"] .nai5-inspector-footer,
+.nai5-floating-window[data-material="liquid"] .nai5-stage-subbar,
+.nai5-floating-window[data-material="liquid"] .nai-action-dock,
+.nai5-floating-window[data-material="liquid"] .nai5-header-pill-group {
+  background: var(--fx-lg-studio-card);
+  border-color: var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-seg-nav {
+  border-radius: 999px;
+  background: var(--fx-lg-studio-card);
+  border: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-seg-btn {
+  border-radius: 999px;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-btn {
+  border-radius: 10px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, box-shadow 0.18s ease, background 0.16s ease;
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.nai5-floating-window[data-material="liquid"] .nai5-scene-popover,
+.nai5-floating-window[data-material="liquid"] .nai5-account-popover,
+.nai5-floating-window[data-material="liquid"] .nai-popover-up,
+.nai5-floating-window[data-material="liquid"] .nai-popover-down,
+.nai5-floating-window[data-material="liquid"] .nai5-popover-menu {
+  border-radius: 18px;
+  border: 1px solid var(--fx-lg-studio-border);
+  box-shadow: var(--fx-lg-studio-rim), var(--fx-shadow-main);
+  backdrop-filter: var(--fx-lg-studio-filter);
+  -webkit-backdrop-filter: var(--fx-lg-studio-filter);
+}
+
+.nai5-orb-wrapper[data-material="liquid"].nai5-theme-light .nai5-floating-orb,
+.nai5-orb-wrapper[data-material="liquid"].nai5-theme-light .nai5-orb-hud {
+  background:
+    radial-gradient(100% 80% at 30% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.68) 0%, rgba(244, 249, 255, 0.42) 52%, rgba(255, 255, 255, 0.58) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.96),
+    inset 0 -2px 2px rgba(255, 255, 255, 0.44),
+    0 16px 38px -12px rgba(15, 28, 46, 0.28);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+}
+
+.nai5-orb-wrapper[data-material="liquid"].nai5-theme-dark .nai5-floating-orb,
+.nai5-orb-wrapper[data-material="liquid"].nai5-theme-dark .nai5-orb-hud {
+  background:
+    radial-gradient(100% 80% at 30% 0%, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.14) 0%, rgba(12, 22, 35, 0.56) 52%, rgba(108, 199, 255, 0.14) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow:
+    inset 0 2px 1.5px rgba(255, 255, 255, 0.36),
+    inset 0 -2px 2px rgba(108, 199, 255, 0.20),
+    0 18px 42px -12px rgba(1, 5, 12, 0.78);
+  backdrop-filter: blur(18px) saturate(185%);
+  -webkit-backdrop-filter: blur(18px) saturate(185%);
+}`;
+    const HOST_THEME_CSS = `/* ============================================================
+   DSH Global Host Skin & Spatial Layout — NAI5 Studio Maple-Frost Opt-In Makeover
+   Scope: Active ONLY while html[data-nai5-host-theme="on"] is set.
+   Supports 3 live layout archetypes: atelier / zen / classic
+   Uses z-index: -1 fixed backdrop + official --dsw-* tokens + stable data-* hooks.
+   ============================================================ */
+
+html[data-nai5-host-theme="on"][data-nai5-host-scheme="dark"] {
+  background-color: #070d15 !important;
+  color-scheme: dark;
+  --fx-host-crimson: #e84a5f;
+  --fx-host-crimson-deep: #8f1024;
+  --fx-host-gold: #d6b67c;
+  --fx-host-ice: #6cc7ff;
+  --fx-host-snow: #dcebfb;
+  --fx-host-gauze: rgba(214, 182, 124, 0.04);
+  --fx-host-panel-bg: rgba(8, 16, 25, 0.38);
+  --fx-host-sidebar-glass: rgba(9, 17, 27, 0.72);
+  --fx-host-header-glass: rgba(9, 17, 27, 0.74);
+  --fx-host-titlebar-glass: rgba(9, 17, 27, 0.80);
+  --fx-host-card-glass: rgba(14, 24, 38, 0.64);
+  --fx-host-assistant-glass: rgba(11, 20, 31, 0.64);
+  --fx-host-popover-glass: rgba(10, 18, 28, 0.90);
+  --fx-host-hairline: rgba(214, 182, 124, 0.28);
+  --fx-host-soft-border: rgba(205, 222, 240, 0.12);
+  --fx-host-shadow: 0 22px 54px -20px rgba(2, 6, 12, 0.76), inset 0 1px 0 rgba(226, 238, 250, 0.08);
+  --fx-host-text-primary: #eff5fa;
+  --fx-host-text-secondary: #bac9d8;
+  --fx-host-text-muted: #7c91a6;
+  --fx-host-user-glass: linear-gradient(135deg, rgba(96, 22, 39, 0.78) 0%, rgba(62, 16, 30, 0.76) 100%);
+  --fx-host-user-border: rgba(232, 74, 95, 0.44);
+  --fx-host-user-text: #fff2f4;
+  --fx-host-user-shadow: 0 10px 26px -12px rgba(194, 28, 52, 0.34), inset 0 1px 0 rgba(255, 210, 220, 0.14);
+  --fx-host-cot-shadow: 0 1px 6px rgba(4, 10, 18, 0.88), 0 0 2px rgba(4, 10, 18, 0.92);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-scheme="light"] {
+  background-color: #eef3f7 !important;
+  color-scheme: light;
+  --fx-host-crimson: #c21c34;
+  --fx-host-crimson-deep: #8a1123;
+  --fx-host-gold: #a98344;
+  --fx-host-ice: #1d7ec2;
+  --fx-host-snow: #4e86b8;
+  --fx-host-gauze: rgba(169, 131, 68, 0.048);
+  --fx-host-panel-bg: rgba(250, 252, 255, 0.34);
+  --fx-host-sidebar-glass: rgba(247, 250, 254, 0.72);
+  --fx-host-header-glass: rgba(252, 254, 255, 0.74);
+  --fx-host-titlebar-glass: rgba(247, 250, 253, 0.78);
+  --fx-host-card-glass: rgba(255, 255, 255, 0.74);
+  --fx-host-assistant-glass: rgba(255, 255, 255, 0.74);
+  --fx-host-popover-glass: rgba(250, 252, 255, 0.92);
+  --fx-host-hairline: rgba(169, 131, 68, 0.30);
+  --fx-host-soft-border: rgba(48, 72, 98, 0.12);
+  --fx-host-shadow: 0 20px 48px -18px rgba(15, 28, 46, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --fx-host-text-primary: #151e29;
+  --fx-host-text-secondary: #435569;
+  --fx-host-text-muted: #72859b;
+  --fx-host-user-glass: linear-gradient(135deg, rgba(253, 232, 237, 0.88) 0%, rgba(248, 217, 226, 0.84) 100%);
+  --fx-host-user-border: rgba(194, 28, 52, 0.32);
+  --fx-host-user-text: #2a1017;
+  --fx-host-user-shadow: 0 8px 24px -12px rgba(194, 28, 52, 0.22), inset 0 1px 0 rgba(255, 245, 247, 0.85);
+  --fx-host-cot-shadow: 0 1px 6px rgba(255, 255, 255, 0.88), 0 0 2px rgba(255, 255, 255, 0.92);
+}
+
+/* ---------- Layout Archetypes: atelier / zen / classic ---------- */
+html[data-nai5-host-theme="on"] {
+  --fx-host-panel-gap: 10px;
+  --fx-host-panel-radius: 16px;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] {
+  --fx-host-panel-gap: 12px;
+  --fx-host-panel-radius: 18px;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="classic"] {
+  --fx-host-panel-gap: 0px;
+  --fx-host-panel-radius: 0px;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-blur="low"] {
+  --fx-host-art-blur: 0px;
+  --fx-host-glass-blur: 10px;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-blur="medium"] {
+  --fx-host-art-blur: 1.5px;
+  --fx-host-glass-blur: 14px;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-blur="high"] {
+  --fx-host-art-blur: 5px;
+  --fx-host-glass-blur: 22px;
+}
+
+html[data-nai5-host-theme="on"] body,
+html[data-nai5-host-theme="on"] #root {
+  background-color: transparent !important;
+}
+
+html[data-nai5-host-theme="on"] body ::selection {
+  background: rgba(212, 36, 61, 0.30);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-scheme="light"] body ::selection {
+  background: rgba(194, 28, 52, 0.18);
+}
+
+/* ---------- Full-Viewport Backdrop Layer (z-index: -1) ---------- */
+#nai5-host-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+#nai5-host-backdrop .nai5-host-bg-art {
+  position: absolute;
+  inset: -8px;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-position: 52% 28%;
+  opacity: 0.84;
+  filter: blur(var(--fx-host-art-blur, 1.5px)) saturate(1.08) contrast(1.03) brightness(0.96);
+  transform: scale(1.015);
+  transition: background-image 0.45s ease, background-position 0.45s ease, opacity 0.35s ease, filter 0.35s ease;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-scheme="light"] #nai5-host-backdrop .nai5-host-bg-art {
+  opacity: 0.78;
+  filter: blur(var(--fx-host-art-blur, 1.5px)) saturate(1.07) contrast(1.02) brightness(1.03);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-intensity="soft"] #nai5-host-backdrop .nai5-host-bg-art {
+  opacity: 0.42;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-intensity="vivid"] #nai5-host-backdrop .nai5-host-bg-art {
+  opacity: 0.95;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] #nai5-host-backdrop .nai5-host-bg-art {
+  opacity: 0.90;
+  filter: blur(0px) saturate(1.10) contrast(1.03);
+}
+
+#nai5-host-backdrop .nai5-host-bg-veil {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.35s ease;
+  background:
+    radial-gradient(1100px 680px at 88% 88%, rgba(194, 28, 52, 0.11), transparent 64%),
+    radial-gradient(880px 560px at 78% 12%, rgba(108, 199, 255, 0.08), transparent 62%),
+    linear-gradient(112deg, rgba(6, 12, 20, 0.68) 0%, rgba(9, 17, 27, 0.48) 52%, rgba(10, 18, 28, 0.32) 100%);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-scheme="light"] #nai5-host-backdrop .nai5-host-bg-veil {
+  background:
+    radial-gradient(1100px 680px at 88% 88%, rgba(194, 28, 52, 0.06), transparent 64%),
+    radial-gradient(880px 560px at 78% 12%, rgba(29, 126, 194, 0.05), transparent 62%),
+    linear-gradient(112deg, rgba(246, 250, 254, 0.60) 0%, rgba(240, 246, 252, 0.42) 52%, rgba(235, 242, 250, 0.28) 100%);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-intensity="vivid"] #nai5-host-backdrop .nai5-host-bg-veil {
+  opacity: 0.62;
+}
+
+#nai5-host-backdrop .nai5-host-gauze {
+  position: absolute;
+  inset: 0;
+  opacity: 0.78;
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0, transparent 24px, var(--fx-host-gauze) 24px, var(--fx-host-gauze) 25px),
+    repeating-linear-gradient(-45deg, transparent 0, transparent 24px, var(--fx-host-gauze) 24px, var(--fx-host-gauze) 25px);
+}
+
+#nai5-host-backdrop .nai5-host-petals {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+#nai5-host-backdrop .nai5-host-petal {
+  position: absolute;
+  top: -24px;
+  will-change: transform;
+}
+
+#nai5-host-backdrop .nai5-host-petal.is-maple {
+  color: var(--fx-host-crimson);
+  opacity: 0.34;
+  animation: nai5HostMapleDrift linear infinite;
+}
+
+#nai5-host-backdrop .nai5-host-petal.is-snow {
+  color: var(--fx-host-snow);
+  opacity: 0.30;
+  animation: nai5HostSnowDrift linear infinite;
+}
+
+@keyframes nai5HostMapleDrift {
+  0% { transform: translate3d(0, -24px, 0) rotate(0deg) scale(0.86); opacity: 0; }
+  12% { opacity: 0.40; }
+  50% { transform: translate3d(-48px, 50vh, 0) rotate(140deg) scale(1); }
+  88% { opacity: 0.32; }
+  100% { transform: translate3d(-98px, 104vh, 0) rotate(280deg) scale(0.92); opacity: 0; }
+}
+
+@keyframes nai5HostSnowDrift {
+  0% { transform: translate3d(0, -18px, 0) rotate(0deg) scale(0.75); opacity: 0; }
+  16% { opacity: 0.34; }
+  85% { opacity: 0.25; }
+  100% { transform: translate3d(-28px, 104vh, 0) rotate(180deg) scale(0.92); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce), (max-width: 820px) {
+  #nai5-host-backdrop .nai5-host-petals {
+    display: none;
+  }
+}
+
+/* ---------- 1. Floating Pavilion Shell Architecture & Windows Titlebar ---------- */
+html[data-nai5-host-theme="on"] div:has(> [data-shell-overlay]) {
+  background: transparent !important;
+}
+
+/* Unified frosted top Windows titlebar band blending left menu + right window controls */
+html[data-nai5-host-theme="on"][data-windows-titlebar] div:has(> [data-shell-overlay])::before {
+  background: var(--fx-host-titlebar-glass) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid var(--fx-host-soft-border);
+}
+
+/* Make Electron Windows titleBarOverlay (— □ ×) probe transparent so the continuous frosted titlebar shows cleanly */
+html[data-nai5-host-theme="on"][data-windows-titlebar] body > span[style*="var(--dsw-specific-sidebar-fill)"] {
+  --dsw-specific-sidebar-fill: rgba(0, 0, 0, 0) !important;
+}
+
+/* Force inner SidebarRoot width:100% so inline 240px width never overflows or clips when floating margin shrinks column */
+html[data-nai5-host-theme="on"] div:has(> div > [data-sidebar-scrollport]) {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  background: transparent !important;
+}
+
+/* Sidebar column: IMPORTANT — put backdrop-filter on ::before only (NOT on .sidebarCol) so fixed [data-sidebar-toggle] escapes to Windows titlebar! */
+html[data-nai5-host-theme="on"]:not([data-nai5-host-layout="classic"]) div:has(> [data-shell-overlay]):not([data-sidebar-drawer]):not([data-sidebar-collapsed]) > div:has([data-sidebar-scrollport]):not([role="dialog"]) {
+  position: relative;
+  z-index: 2;
+  margin: var(--fx-host-panel-gap);
+  height: auto !important;
+  align-self: stretch;
+  border-radius: var(--fx-host-panel-radius);
+  border: 1px solid var(--fx-host-hairline) !important;
+  background: transparent !important;
+  box-shadow: var(--fx-host-shadow);
+  overflow: hidden;
+}
+
+html[data-nai5-host-theme="on"] div:has(> [data-shell-overlay])[data-sidebar-collapsed] > div:has(+ div + [data-rightbar-col]) {
+  background: transparent !important;
+  border: none !important;
+}
+
+html[data-nai5-host-theme="on"] div:has(> [data-shell-overlay]) > div:has([data-sidebar-scrollport]):not([role="dialog"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--fx-host-sidebar-glass);
+  backdrop-filter: blur(var(--fx-host-glass-blur, 14px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--fx-host-glass-blur, 14px)) saturate(160%);
+  pointer-events: none;
+}
+
+/* Mobile slide-out sidebar drawer: higher-opacity frosted glass, rounded right edge & safe-area insets */
+html[data-nai5-host-theme="on"] div:has(> [data-shell-overlay])[data-sidebar-drawer] > div:has([data-sidebar-scrollport]):not([role="dialog"]) {
+  border-radius: 0 20px 20px 0 !important;
+  border-right: 1px solid var(--fx-host-hairline) !important;
+  box-shadow: var(--fx-host-shadow) !important;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  overflow: hidden;
+}
+
+html[data-nai5-host-theme="on"] div:has(> [data-shell-overlay])[data-sidebar-drawer] > div:has([data-sidebar-scrollport]):not([role="dialog"])::before {
+  background: var(--fx-host-popover-glass) !important;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="classic"] div:has(> [data-shell-overlay]) > div:has([data-sidebar-scrollport]):not([role="dialog"]) {
+  position: relative;
+  z-index: 1;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border-right: 1px solid var(--fx-host-hairline) !important;
+}
+
+/* Prevent ConversationRoot from double-stacking --dsw-alias-bg-base over .centerCol */
+html[data-nai5-host-theme="on"] [data-phase] {
+  background: transparent !important;
+}
+
+/* Center Column — Atelier mode: detached floating frosted pavilion pixel-aligned with Left Sidebar */
+html[data-nai5-host-theme="on"]:not([data-nai5-host-layout="classic"]):not([data-nai5-host-layout="zen"]) div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]) {
+  margin: var(--fx-host-panel-gap) var(--fx-host-panel-gap) var(--fx-host-panel-gap) 0;
+  height: auto !important;
+  align-self: stretch;
+  border-radius: var(--fx-host-panel-radius) !important;
+  border: 1px solid var(--fx-host-hairline) !important;
+  background: var(--fx-host-panel-bg) !important;
+  box-shadow: var(--fx-host-shadow);
+  overflow: hidden;
+}
+
+html[data-nai5-host-theme="on"]:not([data-nai5-host-layout="classic"]):not([data-nai5-host-layout="zen"]) div:has(> [data-shell-overlay])[data-sidebar-collapsed] > div:has(+ [data-rightbar-col]),
+html[data-nai5-host-theme="on"]:not([data-nai5-host-layout="classic"]):not([data-nai5-host-layout="zen"]) div:has(> [data-shell-overlay])[data-sidebar-drawer] > div:has(+ [data-rightbar-col]) {
+  margin-left: var(--fx-host-panel-gap);
+}
+
+/* Center Column — Zen mode: completely open frameless wallpaper stage (no box seam touching sidebar); Global Panels still float cleanly */
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]) {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]):has(> [data-global-panel]) {
+  margin: var(--fx-host-panel-gap) var(--fx-host-panel-gap) var(--fx-host-panel-gap) 0 !important;
+  height: auto !important;
+  align-self: stretch;
+  border-radius: var(--fx-host-panel-radius) !important;
+  border: 1px solid var(--fx-host-hairline) !important;
+  background: var(--fx-host-panel-bg) !important;
+  box-shadow: var(--fx-host-shadow) !important;
+  overflow: hidden;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] div:has(> [data-shell-overlay])[data-sidebar-collapsed] > div:has(+ [data-rightbar-col]):has(> [data-global-panel]),
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] div:has(> [data-shell-overlay])[data-sidebar-drawer] > div:has(+ [data-rightbar-col]):has(> [data-global-panel]) {
+  margin-left: var(--fx-host-panel-gap) !important;
+}
+
+/* Hero & Settling stages in both Atelier and Zen: 100% open seamless wallpaper — zero milky seam or corner notch next to floating sidebar */
+html[data-nai5-host-theme="on"]:not([data-nai5-host-layout="classic"]) div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]):has([data-phase="hero"]),
+html[data-nai5-host-theme="on"]:not([data-nai5-host-layout="classic"]) div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]):has([data-phase="settling"]) {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Classic layout: docked flush edge-to-edge without Windows 16px curved corner notch */
+html[data-nai5-host-theme="on"][data-nai5-host-layout="classic"] div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]) {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: var(--fx-host-panel-bg) !important;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="classic"] div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]):has([data-phase="hero"]) {
+  background: transparent !important;
+}
+
+html[data-nai5-host-theme="on"] [data-shortcut-modal="sidebar"] {
+  background: var(--fx-host-sidebar-glass) !important;
+  backdrop-filter: blur(var(--fx-host-glass-blur, 14px)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--fx-host-glass-blur, 14px)) saturate(160%);
+}
+
+html[data-nai5-host-theme="on"] [data-conversation-content] {
+  background: transparent !important;
+}
+
+/* Hide conflicting blue pixel whale canvas on Hero page while NAI5 Studio host theme is on */
+html[data-nai5-host-theme="on"] [data-home-whale] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ---------- 2. Brand Identity & Sidebar Controls ---------- */
+.nai5-dsh-brand-svg {
+  display: block;
+  filter: drop-shadow(0 3px 10px rgba(194, 28, 52, 0.36));
+}
+
+.nai5-dsh-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nai5-dsh-brand-cn {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--fx-host-text-primary);
+  white-space: nowrap;
+}
+
+.nai5-dsh-brand-tag {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: var(--fx-host-gold);
+  border: 1px solid var(--fx-host-hairline);
+  background: rgba(214, 182, 124, 0.10);
+}
+
+.nai5-hero-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border-radius: 12px;
+  box-shadow: 0 0 26px -4px rgba(212, 36, 61, 0.42);
+}
+
+/* Sidebar Footer Two-Tier Compact Atelier Dock */
+.nai5-side-dock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--fx-host-hairline);
+  box-sizing: border-box;
+}
+
+.nai5-side-dock-primary {
+  width: 100%;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--fx-host-hairline);
+  background: linear-gradient(135deg, rgba(212, 36, 61, 0.88) 0%, rgba(143, 16, 36, 0.92) 100%);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px -6px rgba(194, 28, 52, 0.58), inset 0 1px 0 rgba(255, 240, 220, 0.25);
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.nai5-side-dock-primary:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.nai5-side-dock-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.nai5-side-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 5px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-host-soft-border);
+  background: var(--fx-host-card-glass);
+  color: var(--fx-host-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.15s ease;
+}
+
+.nai5-side-dock-btn:hover {
+  color: var(--fx-host-text-primary);
+  border-color: var(--fx-host-hairline);
+  background: var(--dsw-alias-interactive-bg-hover-accent);
+}
+
+.nai5-side-dock-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: center;
+}
+
+.nai5-side-rail-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fx-host-crimson);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nai5-side-rail-btn:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+  border-color: var(--fx-host-hairline);
+}
+
+/* Sidebar Active Session Highlight */
+html[data-nai5-host-theme="on"] [data-sidebar-scrollport] [aria-current="page"],
+html[data-nai5-host-theme="on"] [data-sidebar-scrollport] [data-active="true"] {
+  box-shadow: inset 2px 0 0 var(--fx-host-crimson);
+}
+
+/* ---------- 3. Conversation Header & Whisper-Quiet Command Capsule ---------- */
+html[data-nai5-host-theme="on"] header:has(> [data-conversation-header-leading]) {
+  position: relative;
+  z-index: 10;
+  background: var(--fx-host-header-glass) !important;
+  backdrop-filter: blur(calc(var(--fx-host-glass-blur, 14px) * 0.9)) saturate(160%);
+  -webkit-backdrop-filter: blur(calc(var(--fx-host-glass-blur, 14px) * 0.9)) saturate(160%);
+  border-bottom-color: var(--fx-host-soft-border) !important;
+}
+
+html[data-nai5-host-theme="on"] header:has(> [data-conversation-header-leading])::after {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 1px;
+  pointer-events: none;
+  opacity: 0.56;
+  background: linear-gradient(90deg, transparent 2%, var(--fx-host-ice) 20%, var(--fx-host-gold) 40%, var(--fx-host-crimson) 52%, var(--fx-host-gold) 66%, transparent 98%);
+}
+
+/* Keep blank Hero page header completely transparent without white strip below titlebar */
+html[data-nai5-host-theme="on"] [data-phase="hero"] header:has(> [data-conversation-header-leading]) {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-bottom: none !important;
+}
+
+html[data-nai5-host-theme="on"] [data-phase="hero"] header:has(> [data-conversation-header-leading])::after {
+  display: none !important;
+}
+
+/* Zen mode: float active conversation header as a detached frosted bar matching sidebar top alignment */
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] [data-phase="active"] header:has(> [data-conversation-header-leading]) {
+  margin: var(--fx-host-panel-gap) var(--fx-host-panel-gap) 4px 0;
+  border-radius: 14px;
+  border: 1px solid var(--fx-host-hairline) !important;
+  box-shadow: var(--fx-host-shadow);
+  overflow: hidden;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] div:has(> [data-shell-overlay])[data-sidebar-collapsed] [data-phase="active"] header:has(> [data-conversation-header-leading]),
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] div:has(> [data-shell-overlay])[data-sidebar-drawer] [data-phase="active"] header:has(> [data-conversation-header-leading]) {
+  margin-left: var(--fx-host-panel-gap);
+}
+
+html[data-nai5-host-theme="on"] [data-conversation-tabs] [role="tab"][aria-selected="true"] {
+  color: var(--fx-host-crimson) !important;
+}
+
+.nai5-header-capsule {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border-radius: 8px;
+  border: 1px solid var(--fx-host-soft-border);
+  background: var(--fx-host-card-glass);
+}
+
+.nai5-header-cap-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fx-host-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.nai5-header-cap-btn:hover {
+  color: var(--fx-host-text-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.nai5-header-cap-btn.is-atelier {
+  color: var(--fx-host-crimson);
+}
+
+.nai5-header-cap-btn.is-atelier:hover {
+  background: linear-gradient(135deg, rgba(212, 36, 61, 0.88) 0%, rgba(143, 16, 36, 0.92) 100%);
+  color: #ffffff;
+}
+
+/* ---------- 4. Hero Home Stage & Launch Deck ---------- */
+.nai5-hero-eyebrow {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+  z-index: 2;
+  white-space: nowrap;
+}
+
+.nai5-hero-eyebrow-line {
+  width: 36px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--fx-host-gold), transparent);
+  opacity: 0.7;
+}
+
+.nai5-hero-eyebrow-text {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--fx-host-gold);
+  opacity: 0.88;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nai5-hero-dock {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+  padding: 6px 8px;
+  border-radius: 14px;
+  border: 1px solid var(--fx-host-hairline);
+  background: var(--fx-host-popover-glass);
+  box-shadow: var(--fx-host-shadow);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+.nai5-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--fx-host-soft-border);
+  background: var(--fx-host-card-glass);
+  color: var(--fx-host-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.nai5-hero-pill:hover {
+  color: var(--fx-host-text-primary);
+  border-color: var(--fx-host-hairline);
+  transform: translateY(-1px);
+}
+
+.nai5-hero-pill.is-accent {
+  background: linear-gradient(135deg, #d4243d 0%, #8f1024 100%);
+  border-color: var(--fx-host-hairline);
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgba(194, 28, 52, 0.72);
+}
+
+/* ---------- 5. Sculpted Composer Island & Chat Reading Theater ---------- */
+html[data-nai5-host-theme="on"] [data-composer-seat] {
+  background: linear-gradient(180deg, transparent 0px, color-mix(in srgb, var(--dsw-alias-bg-base) 42%, transparent) 34px) !important;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] [data-composer-seat] {
+  background: transparent !important;
+}
+
+html[data-nai5-host-theme="on"] [data-composer-card] {
+  border-radius: 22px !important;
+  border: 1px solid var(--fx-host-hairline) !important;
+  backdrop-filter: blur(calc(var(--fx-host-glass-blur, 14px) + 4px)) saturate(165%);
+  -webkit-backdrop-filter: blur(calc(var(--fx-host-glass-blur, 14px) + 4px)) saturate(165%);
+  box-shadow: 0 16px 38px -14px rgba(2, 6, 12, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-scheme="light"] [data-composer-card] {
+  box-shadow: 0 14px 32px -14px rgba(15, 28, 46, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+html[data-nai5-host-theme="on"] [data-composer-card]:focus-within {
+  border-color: color-mix(in srgb, var(--fx-host-crimson) 60%, var(--fx-host-gold)) !important;
+  box-shadow: 0 20px 44px -14px rgba(194, 28, 52, 0.24), 0 0 0 1px color-mix(in srgb, var(--fx-host-crimson) 32%, transparent) !important;
+}
+
+/* User Bubble (Scarlet-Maple Glass — crisp contrast without redundant nested backdrop blur inside blurred Pavilion) */
+html[data-nai5-host-theme="on"] [data-message-bubble] {
+  padding: 11px 16px !important;
+  border-radius: 16px !important;
+  background: var(--fx-host-user-glass) !important;
+  border: 1px solid var(--fx-host-user-border) !important;
+  color: var(--fx-host-user-text) !important;
+  box-shadow: var(--fx-host-user-shadow) !important;
+}
+
+/* Agent Reading Cards */
+html[data-nai5-host-theme="on"] [data-chat-group-part="response"]:not([hidden]):not(:empty):not(:has(> [data-slot="conversation.chat.node"]:empty)) {
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--fx-host-assistant-glass);
+  border: 1px solid var(--fx-host-hairline);
+  box-shadow: 0 8px 26px -14px rgba(15, 28, 46, 0.14);
+}
+
+/* Apply backdrop-filter to message cards ONLY in Zen mode where centerCol has no backing glass */
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] [data-message-bubble],
+html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] [data-chat-group-part="response"]:not([hidden]):not(:empty):not(:has(> [data-slot="conversation.chat.node"]:empty)) {
+  backdrop-filter: blur(12px) saturate(155%);
+  -webkit-backdrop-filter: blur(12px) saturate(155%);
+}
+
+html[data-nai5-host-theme="on"] [data-chat-group-part="response"]:has([data-streaming]) {
+  border-left: 2px solid var(--fx-host-crimson);
+}
+
+/* Transparent Chain of Thought, Step Process, Turn Process & Live Running Status (no box, no blur smudge) */
+html[data-nai5-host-theme="on"] [data-step-process],
+html[data-nai5-host-theme="on"] [data-variant="think"] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+}
+
+html[data-nai5-host-theme="on"] [data-step-process] > div > button,
+html[data-nai5-host-theme="on"] [data-variant="think"],
+html[data-nai5-host-theme="on"] [data-step-process-body] {
+  color: var(--fx-host-text-secondary);
+  text-shadow: var(--fx-host-cot-shadow);
+}
+
+html[data-nai5-host-theme="on"] [data-variant="think"][data-expanded] [data-open] [data-disclosure-header] {
+  background: transparent !important;
+}
+
+html[data-nai5-host-theme="on"] button[data-turn-process] {
+  width: fit-content !important;
+  max-width: 100%;
+  height: auto !important;
+  padding: 2px 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: var(--fx-host-text-secondary) !important;
+  text-shadow: var(--fx-host-cot-shadow);
+}
+
+html[data-nai5-host-theme="on"] button[data-turn-process]:hover:not(:disabled) {
+  color: var(--fx-host-text-primary) !important;
+}
+
+html[data-nai5-host-theme="on"] [data-chat-running]:not([data-holding]) > span[aria-hidden="true"] {
+  display: none !important;
+}
+
+html[data-nai5-host-theme="on"] [data-chat-running]:not([data-holding]) > span:last-child {
+  margin-top: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: var(--fx-host-cot-shadow);
+}
+
+/* Keep frosted alert cards for error & retry notices only */
+html[data-nai5-host-theme="on"] [data-slot="conversation.chat.flow"] > [data-chat-flow-kind="model-retry"]:not([hidden]):not(:empty):not(:has(> [data-slot="conversation.chat.node"]:empty)),
+html[data-nai5-host-theme="on"] [data-slot="conversation.chat.flow"] > [data-chat-flow-kind="turn-error"]:not([hidden]):not(:empty):not(:has(> [data-slot="conversation.chat.node"]:empty)) {
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--fx-host-card-glass);
+  border: 1px solid var(--fx-host-hairline);
+  box-shadow: 0 6px 20px -12px rgba(15, 28, 46, 0.14);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
+}
+
+/* User Message Action Pill: Hover-only reveal on desktop */
+html[data-nai5-host-theme="on"] [data-clock="start"] {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  height: 26px !important;
+  gap: 2px !important;
+  padding: 0 6px 0 10px;
+  border-radius: 999px;
+  background: var(--fx-host-card-glass);
+  border: 1px solid var(--fx-host-soft-border);
+  box-shadow: 0 4px 12px -8px rgba(15, 28, 46, 0.16);
+}
+
+html[data-nai5-host-theme="on"] [data-clock="start"] > span:first-child {
+  padding-right: 6px !important;
+  font-size: 12px;
+}
+
+html[data-nai5-host-theme="on"] [data-turn-tail] [data-clock="end"] {
+  display: inline-flex;
+  width: fit-content;
+  padding: 0 8px;
+  margin-left: 0 !important;
+  border-radius: 999px;
+  background: var(--fx-host-card-glass);
+  border: 1px solid var(--fx-host-soft-border);
+}
+
+@media (hover: hover) {
+  html[data-nai5-host-theme="on"] [data-chat-flow-kind="user"] [data-clock="start"],
+  html[data-nai5-host-theme="on"] [data-chat-flow-kind="steering"] [data-clock="start"],
+  html[data-nai5-host-theme="on"] [data-submission-echo] [data-clock="start"],
+  html[data-nai5-host-theme="on"] [data-pending-steering] [data-clock="start"] {
+    opacity: 0 !important;
+    pointer-events: none;
+    transition: opacity 140ms ease;
+  }
+
+  html[data-nai5-host-theme="on"] [data-chat-flow-kind="user"]:hover [data-clock="start"],
+  html[data-nai5-host-theme="on"] [data-chat-flow-kind="user"]:focus-within [data-clock="start"],
+  html[data-nai5-host-theme="on"] [data-chat-flow-kind="steering"]:hover [data-clock="start"],
+  html[data-nai5-host-theme="on"] [data-chat-flow-kind="steering"]:focus-within [data-clock="start"],
+  html[data-nai5-host-theme="on"] [data-submission-echo]:hover [data-clock="start"],
+  html[data-nai5-host-theme="on"] [data-pending-steering]:hover [data-clock="start"] {
+    opacity: 1 !important;
+    pointer-events: auto;
+  }
+}
+
+html[data-nai5-host-theme="on"] [data-composer-dock]:not(:empty) {
+  margin-top: 6px;
+  padding: 2px 10px !important;
+  border-radius: 999px;
+  background: var(--fx-host-card-glass);
+  border: 1px solid var(--fx-host-soft-border);
+  box-shadow: 0 4px 14px -8px rgba(15, 28, 46, 0.16);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+}
+
+html[data-nai5-host-theme="on"] [data-conversation-scroll] img {
+  border-radius: 14px;
+  border: 1px solid var(--fx-host-hairline);
+  box-shadow: 0 12px 30px -12px rgba(2, 6, 12, 0.40);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+html[data-nai5-host-theme="on"] [data-conversation-scroll] img:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 16px 36px -12px rgba(194, 28, 52, 0.24);
+}
+
+html[data-nai5-host-theme="on"] [role="dialog"],
+html[data-nai5-host-theme="on"] [role="menu"],
+html[data-nai5-host-theme="on"] [role="listbox"] {
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+}
+
+/* Responsive cleanup on very short viewports (e.g. mobile soft keyboard open) */
+@media (max-height: 520px) {
+  .nai5-hero-eyebrow,
+  .nai5-hero-dock {
+    display: none !important;
+  }
+}
+
+@media (max-width: 820px) {
+  html[data-nai5-host-theme="on"] {
+    --fx-host-panel-gap: 0px;
+    --fx-host-panel-radius: 0px;
+  }
+
+  html[data-nai5-host-theme="on"] div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]) {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  /* Mobile conversation header: clean full-bleed frosted app-bar even in Zen mode, respecting notch safe-area */
+  html[data-nai5-host-theme="on"][data-nai5-host-layout="zen"] [data-phase="active"] header:has(> [data-conversation-header-leading]),
+  html[data-nai5-host-theme="on"] [data-phase="active"] header:has(> [data-conversation-header-leading]) {
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-bottom: 1px solid var(--fx-host-soft-border) !important;
+    box-shadow: none !important;
+    padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+  }
+
+  /* Keep compact single-tap Atelier button in mobile top header; hide secondary desktop toggles */
+  .nai5-header-capsule {
+    display: inline-flex;
+    padding: 2px;
+  }
+
+  .nai5-header-cap-btn:not(.is-atelier) {
+    display: none;
+  }
+
+  .nai5-header-cap-btn.is-atelier {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11.5px;
+  }
+
+  /* Hero stage on phones: compact top eyebrow & safe-area bottom launch dock */
+  .nai5-hero-eyebrow {
+    top: max(12px, env(safe-area-inset-top, 0px));
+    gap: 6px;
+  }
+
+  .nai5-hero-eyebrow-line {
+    width: 18px;
+  }
+
+  .nai5-hero-eyebrow-text {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+
+  .nai5-hero-dock {
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    max-width: calc(100% - 20px);
+    padding: 5px 6px;
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nai5-hero-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nai5-hero-pill {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    flex: none;
+  }
+
+  /* Mobile bubbles, images, composer & safe-area bottom */
+  html[data-nai5-host-theme="on"] [data-chat-group-part="response"],
+  html[data-nai5-host-theme="on"] [data-message-bubble] {
+    padding: 10px 13px !important;
+    border-radius: 14px !important;
+  }
+
+  html[data-nai5-host-theme="on"] [data-conversation-scroll] img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
+
+  html[data-nai5-host-theme="on"] [data-composer-seat] {
+    padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
+  }
+
+  html[data-nai5-host-theme="on"] [data-composer-card] {
+    border-radius: 18px !important;
+  }
+
+  /* Mobile metrics bar: single horizontally-scrollable glass pill so narrow screens never wrap awkwardly */
+  html[data-nai5-host-theme="on"] [data-composer-dock]:not(:empty) {
+    max-width: calc(100% - 8px);
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    justify-content: flex-start !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 12px;
+    gap: 6px;
+  }
+
+  html[data-nai5-host-theme="on"] [data-composer-dock]:not(:empty)::-webkit-scrollbar {
+    display: none;
+  }
+
+
+  .nai5-dsh-settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .nai5-dsh-pill {
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  /* Keep top 3 high-frequency actions on Hero dock for small phones */
+  .nai5-hero-dock .nai5-hero-pill:nth-child(3),
+  .nai5-hero-dock .nai5-hero-pill:nth-child(5) {
+    display: none;
+  }
+}
+
+@media (pointer: coarse), (max-width: 820px) {
+  html[data-nai5-host-theme="on"] [data-clock="start"] {
+    height: 28px !important;
+    padding: 0 8px 0 10px;
+  }
+
+}
+
+/* ---------- Settings → General: NAI5 Studio Global Theme Row ---------- */
+.nai5-dsh-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--fx-host-card-glass, var(--dsw-alias-settings-card-fill, rgba(20, 28, 40, 0.55)));
+  border: 1px solid var(--fx-host-hairline, var(--dsw-alias-border-l2));
+  color: var(--dsw-alias-label-primary);
+  margin-top: 4px;
+}
+
+.nai5-dsh-settings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.nai5-dsh-settings-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.nai5-dsh-settings-seal {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #d4243d 0%, #8f1024 100%);
+  border: 1px solid rgba(214, 182, 124, 0.55);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.nai5-dsh-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.nai5-dsh-pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.nai5-dsh-pill {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.nai5-dsh-pill:hover {
+  color: var(--dsw-alias-label-primary);
+  border-color: var(--fx-host-hairline, var(--dsw-alias-border-l3));
+}
+
+.nai5-dsh-pill.active {
+  background: linear-gradient(135deg, #d4243d 0%, #8f1024 100%);
+  border-color: rgba(214, 182, 124, 0.58);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* ---------- 6. Apple-Grade Liquid Glass Material Optics (Static Optical Angles, Zero Pointer Churn) ---------- */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"][data-nai5-host-scheme="light"] {
+  --fx-lg-filter: blur(calc(var(--fx-host-glass-blur, 14px) + 2px)) saturate(185%);
+  --fx-lg-filter-pill: blur(12px) saturate(175%);
+  --fx-lg-border: rgba(255, 255, 255, 0.68);
+  --fx-lg-border-soft: rgba(255, 255, 255, 0.52);
+  --fx-lg-sidebar-bg:
+    radial-gradient(120% 72% at 28% 0%, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.50) 0%, rgba(244, 249, 255, 0.24) 48%, rgba(255, 255, 255, 0.42) 100%);
+  --fx-lg-header-bg:
+    radial-gradient(90% 140% at 35% 0%, rgba(255, 255, 255, 0.60) 0%, rgba(255, 255, 255, 0) 64%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.52) 0%, rgba(244, 249, 255, 0.26) 52%, rgba(255, 255, 255, 0.44) 100%);
+  --fx-lg-titlebar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(245, 250, 255, 0.42) 100%);
+  --fx-lg-composer-bg:
+    radial-gradient(95% 110% at 32% 0%, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0) 62%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.60) 0%, rgba(247, 251, 255, 0.36) 52%, rgba(255, 255, 255, 0.50) 100%);
+  --fx-lg-agent-bg:
+    radial-gradient(110% 60% at 26% 0%, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0) 56%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.72) 0%, rgba(248, 251, 255, 0.54) 50%, rgba(255, 255, 255, 0.66) 100%);
+  --fx-lg-user-bg:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(138deg, rgba(255, 224, 233, 0.74) 0%, rgba(250, 198, 214, 0.48) 52%, rgba(255, 230, 238, 0.64) 100%);
+  --fx-lg-user-border: rgba(255, 235, 240, 0.78);
+  --fx-lg-pill-bg: linear-gradient(138deg, rgba(255, 255, 255, 0.60) 0%, rgba(244, 249, 255, 0.36) 52%, rgba(255, 255, 255, 0.50) 100%);
+  --fx-lg-popover-bg: linear-gradient(138deg, rgba(255, 255, 255, 0.82) 0%, rgba(246, 250, 255, 0.68) 55%, rgba(255, 255, 255, 0.78) 100%);
+  --fx-lg-inner-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+    inset 1px 0 1px rgba(255, 255, 255, 0.62),
+    inset 0 -1.5px 2px rgba(255, 255, 255, 0.42),
+    inset -1px 0 1.5px rgba(214, 182, 124, 0.24),
+    inset 0 0 22px rgba(255, 255, 255, 0.22);
+  --fx-lg-outer-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.52),
+    0 22px 50px -16px rgba(15, 28, 46, 0.22),
+    0 4px 16px -4px rgba(15, 28, 46, 0.08);
+  --fx-lg-pill-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 0 -1px 1.5px rgba(255, 255, 255, 0.36),
+    inset 0 0 12px rgba(255, 255, 255, 0.18),
+    0 10px 26px -10px rgba(15, 28, 46, 0.18),
+    0 2px 8px -2px rgba(15, 28, 46, 0.07);
+  --fx-lg-user-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.92),
+    inset 1px 0 1px rgba(255, 245, 248, 0.58),
+    inset 0 -1.5px 2px rgba(194, 28, 52, 0.18),
+    inset 0 0 18px rgba(255, 240, 245, 0.26),
+    0 12px 28px -12px rgba(194, 28, 52, 0.24);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"][data-nai5-host-scheme="dark"] {
+  --fx-lg-filter: blur(calc(var(--fx-host-glass-blur, 14px) + 2px)) saturate(185%);
+  --fx-lg-filter-pill: blur(12px) saturate(175%);
+  --fx-lg-border: rgba(255, 255, 255, 0.24);
+  --fx-lg-border-soft: rgba(220, 236, 255, 0.18);
+  --fx-lg-sidebar-bg:
+    radial-gradient(120% 72% at 28% 0%, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0) 56%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(12, 22, 35, 0.34) 46%, rgba(108, 199, 255, 0.10) 100%);
+  --fx-lg-header-bg:
+    radial-gradient(90% 140% at 35% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.12) 0%, rgba(11, 21, 34, 0.38) 50%, rgba(108, 199, 255, 0.10) 100%);
+  --fx-lg-titlebar-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(10, 19, 30, 0.46) 100%);
+  --fx-lg-composer-bg:
+    radial-gradient(95% 110% at 32% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.13) 0%, rgba(10, 20, 32, 0.44) 52%, rgba(108, 199, 255, 0.11) 100%);
+  --fx-lg-agent-bg:
+    radial-gradient(110% 60% at 26% 0%, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0) 54%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.11) 0%, rgba(10, 19, 30, 0.56) 52%, rgba(108, 199, 255, 0.08) 100%);
+  --fx-lg-user-bg:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 224, 232, 0.22) 0%, rgba(255, 255, 255, 0) 56%),
+    linear-gradient(138deg, rgba(232, 74, 95, 0.36) 0%, rgba(82, 16, 33, 0.54) 50%, rgba(212, 36, 61, 0.28) 100%);
+  --fx-lg-user-border: rgba(255, 170, 188, 0.38);
+  --fx-lg-pill-bg: linear-gradient(138deg, rgba(255, 255, 255, 0.15) 0%, rgba(14, 25, 40, 0.46) 52%, rgba(108, 199, 255, 0.11) 100%);
+  --fx-lg-popover-bg: linear-gradient(138deg, rgba(24, 38, 56, 0.80) 0%, rgba(11, 20, 32, 0.76) 55%, rgba(18, 32, 48, 0.80) 100%);
+  --fx-lg-inner-rim:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 1px 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 -1.5px 2px rgba(108, 199, 255, 0.18),
+    inset -1px 0 1.5px rgba(214, 182, 124, 0.14),
+    inset 0 0 24px rgba(200, 230, 255, 0.06);
+  --fx-lg-outer-shadow:
+    0 0 0 0.5px rgba(255, 255, 255, 0.18),
+    0 26px 58px -18px rgba(1, 5, 12, 0.80),
+    0 6px 18px -6px rgba(1, 5, 12, 0.42);
+  --fx-lg-pill-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 1.5px rgba(108, 199, 255, 0.16),
+    inset 0 0 12px rgba(255, 255, 255, 0.05),
+    0 12px 28px -12px rgba(1, 5, 12, 0.64);
+  --fx-lg-user-shadow:
+    inset 0 1.5px 1px rgba(255, 228, 235, 0.42),
+    inset 1px 0 1px rgba(255, 200, 212, 0.22),
+    inset 0 -1.5px 2px rgba(232, 74, 95, 0.24),
+    inset 0 0 18px rgba(255, 180, 198, 0.08),
+    0 14px 30px -12px rgba(194, 28, 52, 0.38);
+}
+
+/* Windows Titlebar Liquid Band */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"][data-windows-titlebar] div:has(> [data-shell-overlay])::before {
+  background: var(--fx-lg-titlebar-bg) !important;
+  backdrop-filter: var(--fx-lg-filter-pill) !important;
+  -webkit-backdrop-filter: var(--fx-lg-filter-pill) !important;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Floating Left Sidebar (keep backdrop-filter strictly on ::before, NEVER on .sidebarCol) */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"]:not([data-nai5-host-layout="classic"]) div:has(> [data-shell-overlay]):not([data-sidebar-drawer]):not([data-sidebar-collapsed]) > div:has([data-sidebar-scrollport]):not([role="dialog"]) {
+  border-radius: 22px;
+  border: 1px solid var(--fx-lg-border) !important;
+  box-shadow: var(--fx-lg-outer-shadow);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] div:has(> [data-shell-overlay]) > div:has([data-sidebar-scrollport]):not([role="dialog"])::before {
+  background: var(--fx-lg-sidebar-bg) !important;
+  backdrop-filter: var(--fx-lg-filter) !important;
+  -webkit-backdrop-filter: var(--fx-lg-filter) !important;
+  box-shadow: var(--fx-lg-inner-rim);
+}
+
+/* Atelier Floating Center Pavilion */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"]:not([data-nai5-host-layout="classic"]):not([data-nai5-host-layout="zen"]) div:has(> [data-shell-overlay]) > div:has(+ [data-rightbar-col]):not(:has([data-phase="hero"])):not(:has([data-phase="settling"])) {
+  border-radius: 22px !important;
+  border: 1px solid var(--fx-lg-border-soft) !important;
+  box-shadow: var(--fx-lg-inner-rim), var(--fx-lg-outer-shadow);
+}
+
+/* Floating Active Conversation Header */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [data-phase="active"] header:has(> [data-conversation-header-leading]) {
+  background: var(--fx-lg-header-bg) !important;
+  backdrop-filter: var(--fx-lg-filter) !important;
+  -webkit-backdrop-filter: var(--fx-lg-filter) !important;
+  border-color: var(--fx-lg-border) !important;
+  box-shadow: var(--fx-lg-inner-rim), var(--fx-lg-outer-shadow);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"][data-nai5-host-layout="zen"] [data-phase="active"] header:has(> [data-conversation-header-leading]) {
+  border-radius: 18px;
+}
+
+/* Sculpted Liquid Composer Island */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [data-composer-card] {
+  border-radius: 24px !important;
+  background: var(--fx-lg-composer-bg) !important;
+  border: 1px solid var(--fx-lg-border) !important;
+  backdrop-filter: var(--fx-lg-filter) !important;
+  -webkit-backdrop-filter: var(--fx-lg-filter) !important;
+  box-shadow: var(--fx-lg-inner-rim), var(--fx-lg-outer-shadow) !important;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [data-composer-card]:focus-within {
+  border-color: color-mix(in srgb, var(--fx-host-crimson) 48%, rgba(255, 255, 255, 0.72)) !important;
+  box-shadow: var(--fx-lg-inner-rim), 0 0 0 1px color-mix(in srgb, var(--fx-host-crimson) 26%, transparent), 0 24px 54px -16px rgba(194, 28, 52, 0.24) !important;
+}
+
+/* Hero Liquid Pill Dock & Droplets */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-hero-dock {
+  border-radius: 999px;
+  padding: 6px 8px;
+  background: var(--fx-lg-pill-bg);
+  border: 1px solid var(--fx-lg-border);
+  backdrop-filter: var(--fx-lg-filter);
+  -webkit-backdrop-filter: var(--fx-lg-filter);
+  box-shadow: var(--fx-lg-inner-rim), var(--fx-lg-outer-shadow);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-hero-pill {
+  border-radius: 999px;
+  background: var(--fx-lg-pill-bg);
+  border: 1px solid var(--fx-lg-border-soft);
+  box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.65);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, background 0.2s ease;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-hero-pill:hover {
+  transform: translateY(-1.5px) scale(1.02);
+  box-shadow: var(--fx-lg-pill-shadow);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-hero-pill:active {
+  transform: scale(0.97);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-hero-pill.is-accent {
+  box-shadow: inset 0 1.5px 1px rgba(255, 235, 240, 0.52), 0 8px 20px -6px rgba(194, 28, 52, 0.65);
+}
+
+/* Liquid User & Agent Message Cards (Chain of Thought stays 100% transparent; backdrop-filter only in Zen mode!) */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [data-message-bubble] {
+  border-radius: 20px !important;
+  background: var(--fx-lg-user-bg) !important;
+  border: 1px solid var(--fx-lg-user-border) !important;
+  box-shadow: var(--fx-lg-user-shadow) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [data-chat-group-part="response"]:not([hidden]):not(:empty):not(:has(> [data-slot="conversation.chat.node"]:empty)) {
+  border-radius: 20px;
+  background: var(--fx-lg-agent-bg);
+  border: 1px solid var(--fx-lg-border);
+  box-shadow: var(--fx-lg-inner-rim), 0 14px 36px -16px rgba(15, 28, 46, 0.18);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"][data-nai5-host-layout="zen"] [data-message-bubble],
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"][data-nai5-host-layout="zen"] [data-chat-group-part="response"]:not([hidden]):not(:empty):not(:has(> [data-slot="conversation.chat.node"]:empty)) {
+  backdrop-filter: var(--fx-lg-filter-pill) !important;
+  -webkit-backdrop-filter: var(--fx-lg-filter-pill) !important;
+}
+
+/* Liquid Capsules, Action Pills, Bottom Dock & Popovers */
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [data-composer-dock]:not(:empty) {
+  background: var(--fx-lg-pill-bg);
+  border: 1px solid var(--fx-lg-border);
+  box-shadow: var(--fx-lg-pill-shadow);
+  backdrop-filter: var(--fx-lg-filter-pill);
+  -webkit-backdrop-filter: var(--fx-lg-filter-pill);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-header-capsule,
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-side-dock-btn {
+  background: var(--fx-lg-pill-bg);
+  border: 1px solid var(--fx-lg-border);
+  box-shadow: var(--fx-lg-pill-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [data-clock="start"],
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [data-turn-tail] [data-clock="end"] {
+  background: var(--fx-lg-pill-bg);
+  border: 1px solid var(--fx-lg-border);
+  box-shadow: var(--fx-lg-pill-shadow);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-side-dock-btn,
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-side-dock-primary,
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-header-cap-btn,
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-dsh-pill {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, box-shadow 0.18s ease;
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-side-dock-btn:active,
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-side-dock-primary:active,
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-header-cap-btn:active {
+  transform: scale(0.96);
+}
+
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [role="dialog"],
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [role="menu"],
+html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] [role="listbox"] {
+  background: var(--fx-lg-popover-bg) !important;
+  border: 1px solid var(--fx-lg-border) !important;
+  box-shadow: var(--fx-lg-inner-rim), var(--fx-lg-outer-shadow) !important;
+  backdrop-filter: var(--fx-lg-filter) !important;
+  -webkit-backdrop-filter: var(--fx-lg-filter) !important;
+}
+
+@media (max-width: 820px) {
+  html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] {
+    --fx-lg-filter: blur(16px) saturate(195%) brightness(1.05);
+    --fx-lg-filter-pill: blur(14px) saturate(190%) brightness(1.05);
+  }
+  html[data-nai5-host-theme="on"][data-nai5-host-material="liquid"] .nai5-hero-dock {
+    border-radius: 18px;
+  }
 }`;
 
 
@@ -3113,6 +5530,37 @@ window.__ModuleLoader__.load({
         }
       }
       return best;
+    }
+
+    function detectAspectAndTier(w, h) {
+      const wn = Number(w);
+      const hn = Number(h);
+      if (!Number.isFinite(wn) || !Number.isFinite(hn) || wn <= 0 || hn <= 0) {
+        return { aspectRatio: '2:3', pixelTier: 1 };
+      }
+      const ratios = ['2:3', '3:2', '1:1', '9:16', '16:9'];
+      const tiers = [0.4, 1, 1.5, 2, 3];
+      for (const r of ratios) {
+        for (const t of tiers) {
+          const dim = calculateDimensions(t, r);
+          if (dim && dim.width === wn && dim.height === hn) {
+            return { aspectRatio: r, pixelTier: t };
+          }
+        }
+      }
+      let bestRatio = '2:3';
+      let minDiff = Infinity;
+      const targetRatio = wn / hn;
+      for (const r of ratios) {
+        const parts = r.split(':').map(Number);
+        const rr = parts[0] / parts[1];
+        const diff = Math.abs(Math.log(targetRatio / rr));
+        if (diff < minDiff) {
+          minDiff = diff;
+          bestRatio = r;
+        }
+      }
+      return { aspectRatio: bestRatio, pixelTier: 'custom' };
     }
 
     function estimateAnlasCost(w, h, steps) {
@@ -3527,7 +5975,7 @@ window.__ModuleLoader__.load({
       { kind: 'snow', left: '61%', delay: '8.2s', dur: '13s', size: 7 }
     ];
 
-    function StudioBackdrop({ bgUrl, bgPos, bgGradient } = {}) {
+    function StudioBackdrop({ bgUrl, bgPos, bgGradient, showPetals = false } = {}) {
       const resolvedBg = bgUrl ? `url("${bgUrl}")` : (bgGradient || '');
       const artStyle = (resolvedBg || bgPos)
         ? {
@@ -3557,7 +6005,7 @@ window.__ModuleLoader__.load({
           h('path', { d: 'M72 136 Q212 96 414 68', fill: 'none', stroke: 'var(--fx-ice-soft)', strokeWidth: 1.1 }),
           h('path', { d: 'M140 138 Q276 112 418 96', fill: 'none', stroke: 'var(--fx-crimson-soft)', strokeWidth: 0.9, opacity: 0.7 })
         ),
-        h('div', { className: 'nai5-sakura-layer' },
+        showPetals && h('div', { className: 'nai5-sakura-layer' },
           STUDIO_PARTICLES.map((p, i) =>
             h('div', {
               key: i,
@@ -3573,6 +6021,12 @@ window.__ModuleLoader__.load({
       if (typeof window === 'undefined' || typeof document === 'undefined') return false;
       const html = document.documentElement;
       const body = document.body;
+      if (body && body.hasAttribute('data-ds-dark-theme')) {
+        return false;
+      }
+      if (html && html.hasAttribute('data-ds-theme-source') && body) {
+        return !body.hasAttribute('data-ds-dark-theme');
+      }
       if (html) {
         const dt = (html.getAttribute('data-theme') || html.getAttribute('data-color-mode') || '').toLowerCase();
         if (dt.includes('light')) return true;
@@ -3585,15 +6039,1020 @@ window.__ModuleLoader__.load({
         if (body.classList.contains('dark')) return false;
         try {
           const bg = window.getComputedStyle(body).backgroundColor;
-          const m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          const m = bg && bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
           if (m) {
-            const lum = (Number(m[1]) * 299 + Number(m[2]) * 587 + Number(m[3]) * 114) / 1000;
-            if (lum > 170) return true;
-            if (lum < 85) return false;
+            const alpha = m[4] === undefined ? 1 : Number(m[4]);
+            if (alpha > 0.05) {
+              const lum = (Number(m[1]) * 299 + Number(m[2]) * 587 + Number(m[3]) * 114) / 1000;
+              if (lum > 170) return true;
+              if (lum < 85) return false;
+            }
           }
         } catch {}
       }
       return window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+    }
+
+    // --- src/host_theme.js ---
+    const STUDIO_HOST_THEME_STORAGE_KEY = 'dsh_nai5_host_theme_v1';
+    const STUDIO_HOST_STYLE_ID = 'nai5-host-theme-style';
+    const STUDIO_HOST_OVERRIDE_SOURCE = 'dsh-nai5-studio/host-theme';
+
+    const STUDIO_DSH_TOKENS = Object.freeze({
+      '--dsw-alias-bg-base': {
+        light: 'rgba(250, 252, 255, 0.28)',
+        dark: 'rgba(8, 15, 24, 0.30)'
+      },
+      '--dsw-specific-sidebar-fill': {
+        light: 'rgba(248, 251, 255, 0.68)',
+        dark: 'rgba(9, 17, 27, 0.64)'
+      },
+      '--dsw-alias-bg-layer-1': {
+        light: 'rgba(249, 252, 255, 0.74)',
+        dark: 'rgba(11, 21, 33, 0.72)'
+      },
+      '--dsw-alias-bg-layer-2': {
+        light: 'rgba(244, 248, 252, 0.78)',
+        dark: 'rgba(14, 26, 40, 0.76)'
+      },
+      '--dsw-alias-bg-layer-3': {
+        light: 'rgba(237, 243, 249, 0.84)',
+        dark: 'rgba(18, 32, 48, 0.80)'
+      },
+      '--dsw-alias-bg-module-platform': {
+        light: 'rgba(240, 246, 252, 0.72)',
+        dark: 'rgba(14, 25, 38, 0.74)'
+      },
+      '--dsw-alias-bg-overlay': {
+        light: 'rgba(248, 251, 254, 0.90)',
+        dark: 'rgba(11, 20, 31, 0.88)'
+      },
+      '--dsw-alias-bg-document-preview': {
+        light: 'rgba(242, 247, 252, 0.78)',
+        dark: 'rgba(9, 17, 27, 0.78)'
+      },
+      '--dsw-alias-card-fill': {
+        light: 'rgba(251, 253, 255, 0.70)',
+        dark: 'rgba(12, 22, 34, 0.62)'
+      },
+      '--dsw-alias-card-fill-hover': {
+        light: 'rgba(255, 255, 255, 0.86)',
+        dark: 'rgba(18, 32, 48, 0.76)'
+      },
+      '--dsw-alias-settings-card-fill': {
+        light: 'rgba(249, 252, 255, 0.72)',
+        dark: 'rgba(12, 22, 34, 0.68)'
+      },
+      '--dsw-alias-settings-card-stroke': {
+        light: 'rgba(169, 131, 68, 0.28)',
+        dark: 'rgba(214, 182, 124, 0.24)'
+      },
+      '--dsw-alias-button-elevated-fill': {
+        light: 'rgba(255, 255, 255, 0.78)',
+        dark: 'rgba(18, 30, 44, 0.72)'
+      },
+      '--dsw-alias-button-floating-hover': {
+        light: 'rgba(194, 28, 52, 0.08)',
+        dark: 'rgba(212, 36, 61, 0.16)'
+      },
+      '--dsw-specific-input-major': {
+        light: 'rgba(255, 255, 255, 0.80)',
+        dark: 'rgba(10, 19, 30, 0.74)'
+      },
+      '--dsw-specific-login-input': {
+        light: 'rgba(250, 252, 255, 0.82)',
+        dark: 'rgba(8, 16, 25, 0.72)'
+      },
+      '--dsw-specific-selector': {
+        light: 'rgba(244, 248, 252, 0.76)',
+        dark: 'rgba(16, 28, 42, 0.76)'
+      },
+      '--dsw-menu-surface-fill': {
+        light: 'rgba(250, 252, 255, 0.86)',
+        dark: 'rgba(10, 19, 30, 0.84)'
+      },
+      '--dsw-specific-menu': {
+        light: 'rgba(250, 252, 255, 0.86)',
+        dark: 'rgba(10, 19, 30, 0.84)'
+      },
+      '--dsw-alias-menu-group-header-fill': {
+        light: 'rgba(244, 248, 252, 0.94)',
+        dark: 'rgba(14, 25, 38, 0.92)'
+      },
+      '--dsw-alias-hovercard-bg': {
+        light: 'rgba(21, 30, 41, 0.94)',
+        dark: 'rgba(11, 20, 30, 0.94)'
+      },
+      '--dsw-alias-tooltip-bg': {
+        light: 'rgba(21, 30, 41, 0.94)',
+        dark: 'rgba(11, 20, 30, 0.94)'
+      },
+      '--dsw-alias-toast-bg': {
+        light: 'rgba(21, 30, 41, 0.92)',
+        dark: 'rgba(13, 24, 36, 0.92)'
+      },
+      '--dsw-alias-toast-label': {
+        light: '#eff5fa',
+        dark: '#eff5fa'
+      },
+      '--dsw-alias-toast-action': {
+        light: '#e84a5f',
+        dark: '#e84a5f'
+      },
+      '--dsw-alias-brand-primary': {
+        light: '#c21c34',
+        dark: '#e84a5f'
+      },
+      '--dsw-alias-brand-text': {
+        light: '#c21c34',
+        dark: '#f3d7a0'
+      },
+      '--dsw-alias-button-primary-fill': {
+        light: '#c21c34',
+        dark: '#d4243d'
+      },
+      '--dsw-alias-button-primary-hover': {
+        light: '#d4243d',
+        dark: '#e84a5f'
+      },
+      '--dsw-alias-label-primary-foreground': {
+        light: '#ffffff',
+        dark: '#ffffff'
+      },
+      '--dsw-alias-state-business-primary': {
+        light: '#c21c34',
+        dark: '#e84a5f'
+      },
+      '--dsw-alias-state-business-tertiary': {
+        light: 'rgba(194, 28, 52, 0.12)',
+        dark: 'rgba(212, 36, 61, 0.18)'
+      },
+      '--dsw-alias-brand-primary-new-colorprimary-new-color': {
+        light: '#c21c34',
+        dark: '#e84a5f'
+      },
+      '--dsw-alias-trajectory-accent': {
+        light: '#c21c34',
+        dark: '#e84a5f'
+      },
+      '--dsw-alias-link': {
+        light: '#1d7ec2',
+        dark: '#6cc7ff'
+      },
+      '--dsw-alias-button-info-fill': {
+        light: '#c21c34',
+        dark: '#d4243d'
+      },
+      '--dsw-alias-button-info-hover': {
+        light: '#d4243d',
+        dark: '#e84a5f'
+      },
+      '--dsw-specific-bubble': {
+        light: 'rgba(253, 232, 237, 0.86)',
+        dark: 'rgba(84, 20, 35, 0.76)'
+      },
+      '--dsw-specific-bubble-highlight': {
+        light: 'rgba(194, 28, 52, 0.16)',
+        dark: 'rgba(212, 36, 61, 0.28)'
+      },
+      '--dsw-specific-sidebar-nav-item-active': {
+        light: 'rgba(194, 28, 52, 0.10)',
+        dark: 'rgba(212, 36, 61, 0.16)'
+      },
+      '--dsw-specific-sidebar-nav-item-active-accent': {
+        light: 'rgba(169, 131, 68, 0.16)',
+        dark: 'rgba(214, 182, 124, 0.18)'
+      },
+      '--dsw-alias-interactive-bg-hover': {
+        light: 'rgba(21, 36, 56, 0.06)',
+        dark: 'rgba(205, 222, 240, 0.08)'
+      },
+      '--dsw-alias-interactive-bg-active': {
+        light: 'rgba(194, 28, 52, 0.12)',
+        dark: 'rgba(212, 36, 61, 0.18)'
+      },
+      '--dsw-alias-interactive-bg-hover-accent': {
+        light: 'rgba(169, 131, 68, 0.14)',
+        dark: 'rgba(214, 182, 124, 0.16)'
+      },
+      '--dsw-alias-border-l1': {
+        light: 'rgba(48, 72, 98, 0.09)',
+        dark: 'rgba(205, 222, 240, 0.08)'
+      },
+      '--dsw-alias-border-l2': {
+        light: 'rgba(48, 72, 98, 0.14)',
+        dark: 'rgba(205, 222, 240, 0.14)'
+      },
+      '--dsw-alias-border-l2-darkmode-thin': {
+        light: 'rgba(48, 72, 98, 0.11)',
+        dark: 'rgba(205, 222, 240, 0.10)'
+      },
+      '--dsw-alias-border-l3': {
+        light: 'rgba(169, 131, 68, 0.24)',
+        dark: 'rgba(214, 182, 124, 0.22)'
+      },
+      '--dsw-alias-border-l4': {
+        light: 'rgba(169, 131, 68, 0.34)',
+        dark: 'rgba(214, 182, 124, 0.30)'
+      },
+      '--dsw-alias-border-selected': {
+        light: 'rgba(194, 28, 52, 0.56)',
+        dark: 'rgba(232, 74, 95, 0.65)'
+      },
+      '--dsw-alias-label-primary': {
+        light: '#151e29',
+        dark: '#eff5fa'
+      },
+      '--dsw-alias-label-primary-bluish': {
+        light: '#151e29',
+        dark: '#eff5fa'
+      },
+      '--dsw-alias-label-secondary': {
+        light: '#435569',
+        dark: '#bac9d8'
+      },
+      '--dsw-alias-label-tertiary': {
+        light: '#647991',
+        dark: '#8aa0b5'
+      },
+      '--dsw-alias-label-caption': {
+        light: '#72859b',
+        dark: '#6f8499'
+      },
+      '--dsw-alias-label-deep-diving': {
+        light: '#b41b32',
+        dark: '#f28897'
+      },
+      '--dsw-alias-label-deep-diving-shimmer': {
+        light: '#ef7d8d',
+        dark: '#ffe0b5'
+      },
+      '--dsw-alias-markdown-code-block': {
+        light: 'rgba(244, 248, 252, 0.72)',
+        dark: 'rgba(7, 13, 21, 0.72)'
+      },
+      '--dsw-alias-markdown-code-block-banner': {
+        light: 'rgba(237, 243, 249, 0.86)',
+        dark: 'rgba(11, 20, 31, 0.86)'
+      },
+      '--dsw-alias-markdown-inline-code': {
+        light: 'rgba(235, 242, 249, 0.78)',
+        dark: 'rgba(18, 32, 48, 0.75)'
+      },
+      '--dsw-alias-scrollbar-bg-l1': {
+        light: 'rgba(169, 131, 68, 0.22)',
+        dark: 'rgba(214, 182, 124, 0.24)'
+      },
+      '--dsw-alias-scrollbar-bg-l2': {
+        light: 'rgba(169, 131, 68, 0.30)',
+        dark: 'rgba(214, 182, 124, 0.30)'
+      },
+      '--dsw-alias-scrollbar-hover-l1': {
+        light: 'rgba(194, 28, 52, 0.44)',
+        dark: 'rgba(232, 74, 95, 0.50)'
+      },
+      '--dsw-alias-scrollbar-hover-l2': {
+        light: 'rgba(194, 28, 52, 0.56)',
+        dark: 'rgba(232, 74, 95, 0.62)'
+      }
+    });
+
+    const STUDIO_LAYOUT_MODES = [
+      { id: 'atelier', label: '悬浮御阁' },
+      { id: 'zen', label: '禅意赏画' },
+      { id: 'classic', label: '紧致贴边' }
+    ];
+
+    function useStudioHostState() {
+      const [hostState, setHostState] = useState(() => studioHostTheme.getState());
+      useEffect(() => {
+        setHostState(studioHostTheme.getState());
+        return studioHostTheme.subscribe(setHostState);
+      }, []);
+      return hostState;
+    }
+
+    function StudioBrandMark({ size = 24 } = {}) {
+      const s = Number(size) || 24;
+      const gradId = `nai5-seal-grad-${s}`;
+      return h('svg', {
+        width: s,
+        height: s,
+        viewBox: '0 0 32 32',
+        fill: 'none',
+        className: 'nai5-dsh-brand-svg',
+        'aria-hidden': 'true'
+      },
+        h('defs', null,
+          h('linearGradient', { id: gradId, x1: '0', y1: '0', x2: '32', y2: '32', gradientUnits: 'userSpaceOnUse' },
+            h('stop', { offset: '0%', stopColor: '#e84a5f' }),
+            h('stop', { offset: '55%', stopColor: '#c21c34' }),
+            h('stop', { offset: '100%', stopColor: '#7a0e1e' })
+          )
+        ),
+        h('rect', { x: 2, y: 2, width: 28, height: 28, rx: 8, fill: `url(#${gradId})`, stroke: '#d6b67c', strokeWidth: 1.3 }),
+        h('path', {
+          d: 'M16 6.2L17.9 11.4L23.4 9.9L20.1 14.5L25.2 17.5L19.6 18.8L20.9 23.8L16.7 20.6V26.2H15.3V20.6L11.1 23.8L12.4 18.8L6.8 17.5L11.9 14.5L8.6 9.9L14.1 11.4L16 6.2Z',
+          fill: '#fff7f0'
+        })
+      );
+    }
+
+    function StudioBrandName() {
+      return h('span', { className: 'nai5-dsh-brand-lockup' },
+        h('span', { className: 'nai5-dsh-brand-cn' }, 'NAI5 Studio'),
+        h('span', { className: 'nai5-dsh-brand-tag' }, 'ATELIER')
+      );
+    }
+
+    function StudioHeroBrandMark({ size = 34, className = '' } = {}) {
+      const s = Number(size) || 34;
+      return h('span', { className: `nai5-hero-emblem ${className}`.trim(), 'aria-hidden': 'true' },
+        h(StudioBrandMark, { size: s })
+      );
+    }
+
+    function StudioSidebarFooterDock({ wide = true } = {}) {
+      const hostState = useStudioHostState();
+      if (!hostState.enabled) return null;
+
+      const openTab = (tab) => {
+        if (typeof studioBus !== 'undefined') studioBus.emit({ type: 'OPEN', tab });
+      };
+
+      if (!wide) {
+        return h('div', { className: 'nai5-side-dock-rail' },
+          h('button', {
+            type: 'button',
+            className: 'nai5-side-rail-btn',
+            title: 'NAI5 Studio 绘卷工坊 (Alt + N)',
+            onClick: () => openTab('studio')
+          }, h(Icon, { name: 'maple', size: 17 })),
+          h('button', {
+            type: 'button',
+            className: 'nai5-side-rail-btn',
+            title: '典藏画廊',
+            onClick: () => openTab('gallery')
+          }, h(Icon, { name: 'grid', size: 17 }))
+        );
+      }
+
+      const layoutShort = hostState.layoutMode === 'zen' ? '禅意' : (hostState.layoutMode === 'classic' ? '紧致' : '御阁');
+
+      return h('div', { className: 'nai5-side-dock' },
+        h('button', {
+          type: 'button',
+          className: 'nai5-side-dock-primary',
+          title: '展开 NAI5 Studio 绘卷工坊 (Alt + N)',
+          onClick: () => openTab('studio')
+        }, h(Icon, { name: 'maple', size: 13 }), h('span', null, 'NAI5 绘卷工坊')),
+        h('div', { className: 'nai5-side-dock-row' },
+          h('button', {
+            type: 'button',
+            className: 'nai5-side-dock-btn',
+            title: '浏览本地高清生成画廊',
+            onClick: () => openTab('gallery')
+          }, h(Icon, { name: 'grid', size: 12 }), h('span', null, '画廊')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-side-dock-btn',
+            title: '检索 Danbooru 词库与已挂载法典',
+            onClick: () => openTab('codex')
+          }, h(Icon, { name: 'book', size: 12 }), h('span', null, '法典')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-side-dock-btn',
+            title: '切换 DSH 全局空间布局：悬浮御阁 / 禅意赏画 / 紧致贴边',
+            onClick: () => studioHostTheme.cycleLayoutMode()
+          }, h(Icon, { name: 'maximize', size: 12 }), h('span', null, layoutShort))
+        )
+      );
+    }
+
+    function StudioHeroFrame({ hero = false, children } = {}) {
+      const hostState = useStudioHostState();
+      if (!hostState.enabled || !hero) return children || null;
+
+      const openTab = (tab) => {
+        if (typeof studioBus !== 'undefined') studioBus.emit({ type: 'OPEN', tab });
+      };
+      const curLayout = STUDIO_LAYOUT_MODES.find((m) => m.id === hostState.layoutMode) || STUDIO_LAYOUT_MODES[0];
+
+      return h(React.Fragment, null,
+        h('div', { className: 'nai5-hero-eyebrow', 'aria-hidden': 'true' },
+          h('span', { className: 'nai5-hero-eyebrow-line' }),
+          h('span', { className: 'nai5-hero-eyebrow-text' }, `NAI5 STUDIO · 枫霜御阁 · 《${hostState.sceneTitle}》`),
+          h('span', { className: 'nai5-hero-eyebrow-line' })
+        ),
+        children,
+        h('div', { className: 'nai5-hero-dock' },
+          h('button', {
+            type: 'button',
+            className: 'nai5-hero-pill is-accent',
+            onClick: () => openTab('studio')
+          }, h(Icon, { name: 'maple', size: 13 }), '绘卷工坊'),
+          h('button', {
+            type: 'button',
+            className: 'nai5-hero-pill',
+            onClick: () => openTab('gallery')
+          }, h(Icon, { name: 'grid', size: 13 }), '典藏画廊'),
+          h('button', {
+            type: 'button',
+            className: 'nai5-hero-pill',
+            onClick: () => openTab('codex')
+          }, h(Icon, { name: 'book', size: 13 }), '词库法典'),
+          h('button', {
+            type: 'button',
+            className: 'nai5-hero-pill',
+            title: '切换下一套枫霜景致',
+            onClick: () => studioHostTheme.cycleScene()
+          }, h(Icon, { name: 'image', size: 13 }), '换一幅景'),
+          h('button', {
+            type: 'button',
+            className: 'nai5-hero-pill',
+            title: '切换空间布局（悬浮御阁 / 禅意赏画 / 紧致贴边）',
+            onClick: () => studioHostTheme.cycleLayoutMode()
+          }, h(Icon, { name: 'maximize', size: 13 }), curLayout.label)
+        )
+      );
+    }
+
+    function StudioHeaderCommandCapsule() {
+      const hostState = useStudioHostState();
+      if (!hostState.enabled) return null;
+
+      const openTab = (tab) => {
+        if (typeof studioBus !== 'undefined') studioBus.emit({ type: 'OPEN', tab });
+      };
+      const layoutShort = hostState.layoutMode === 'zen' ? '禅意' : (hostState.layoutMode === 'classic' ? '紧致' : '御阁');
+
+      return h('div', { className: 'nai5-header-capsule' },
+        h('button', {
+          type: 'button',
+          className: 'nai5-header-cap-btn is-atelier',
+          title: '打开 NAI5 Studio 绘卷工坊 (Alt + N)',
+          onClick: () => openTab('studio')
+        }, h(Icon, { name: 'maple', size: 12 }), h('span', null, '工坊')),
+        h('button', {
+          type: 'button',
+          className: 'nai5-header-cap-btn',
+          title: `当前布局: ${layoutShort}（点击切换 御阁 / 禅意 / 紧致）`,
+          onClick: () => studioHostTheme.cycleLayoutMode()
+        }, h('span', null, layoutShort)),
+        h('button', {
+          type: 'button',
+          className: 'nai5-header-cap-btn',
+          title: `切换背景画卷 · 当前：《${hostState.sceneTitle}》`,
+          onClick: () => studioHostTheme.cycleScene()
+        }, h(Icon, { name: 'image', size: 12 }))
+      );
+    }
+
+    const studioHostTheme = (() => {
+      const listeners = new Set();
+      const commandListeners = new Set();
+
+      const readPrefs = () => {
+        const defaults = {
+          enabled: false,
+          userSet: false,
+          replaceBrand: false,
+          replaceBrandUserSet: false,
+          material: 'liquid',
+          layoutMode: 'atelier',
+          blurLevel: 'medium',
+          petals: false,
+          petalsUserSet: false,
+          gauze: true,
+          intensity: 'balanced',
+          hideOrb: false,
+          hideOrbUserSet: false
+        };
+        try {
+          if (typeof localStorage === 'undefined') return defaults;
+          const raw = JSON.parse(localStorage.getItem(STUDIO_HOST_THEME_STORAGE_KEY) || 'null');
+          const savedIntensity = localStorage.getItem('dsh_nai5_bg_intensity_v1');
+          const userSet = Boolean(raw && raw.userSet === true);
+          const replaceBrandUserSet = Boolean(raw && raw.replaceBrandUserSet === true);
+          const petalsUserSet = Boolean(raw && raw.petalsUserSet === true);
+          const hideOrbUserSet = Boolean(raw && raw.hideOrbUserSet === true);
+          return {
+            enabled: raw && typeof raw.enabled === 'boolean' ? raw.enabled : false,
+            userSet,
+            replaceBrand: raw && typeof raw.replaceBrand === 'boolean' ? raw.replaceBrand : false,
+            replaceBrandUserSet,
+            material: raw && ['liquid', 'frosted'].includes(raw.material) ? raw.material : 'liquid',
+            layoutMode: raw && ['atelier', 'zen', 'classic'].includes(raw.layoutMode) ? raw.layoutMode : 'atelier',
+            blurLevel: raw && ['low', 'medium', 'high'].includes(raw.blurLevel) ? raw.blurLevel : 'medium',
+            petals: petalsUserSet && typeof raw.petals === 'boolean' ? raw.petals : false,
+            petalsUserSet,
+            gauze: raw && typeof raw.gauze === 'boolean' ? raw.gauze : true,
+            intensity: ['soft', 'balanced', 'vivid'].includes(savedIntensity)
+              ? savedIntensity
+              : (raw && ['soft', 'balanced', 'vivid'].includes(raw.intensity) ? raw.intensity : 'balanced'),
+            hideOrb: hideOrbUserSet && typeof raw.hideOrb === 'boolean' ? raw.hideOrb : false,
+            hideOrbUserSet
+          };
+        } catch (err) {
+          warnSilent('hostTheme.read', err);
+          return defaults;
+        }
+      };
+
+      const resolveSceneSnapshot = (isLight) => {
+        let scenePref = 'auto';
+        let customBgPath = '';
+        try {
+          if (typeof localStorage !== 'undefined') {
+            scenePref = localStorage.getItem('dsh_nai5_scene_pref_v1') || 'auto';
+            customBgPath = localStorage.getItem('dsh_nai5_custom_bg_v1') || '';
+          }
+        } catch {}
+        if (scenePref === 'custom' && customBgPath) {
+          return { scenePref, bgUrl: getImageUrl(customBgPath, false), bgGradient: '', bgPos: 'center 24%', sceneTitle: '典藏画卷' };
+        }
+        if (scenePref === 'wallpaper') {
+          return { scenePref, bgUrl: '/api/novelai/wallpaper', bgGradient: '', bgPos: 'center 24%', sceneTitle: '本地上传壁纸' };
+        }
+        const target = scenePref === 'auto'
+          ? STUDIO_SCENES.find((s) => s.id === (isLight ? 'dawn-snow' : 'moonblade'))
+          : (STUDIO_SCENES.find((s) => s.id === scenePref) || STUDIO_SCENES[0]);
+        const scene = target || STUDIO_SCENES[0];
+        return {
+          scenePref,
+          bgUrl: '',
+          bgGradient: scene.gradient || '',
+          bgPos: scene.pos,
+          sceneTitle: scene.title
+        };
+      };
+
+      const initialLight = detectHostIsLight();
+      const initialScene = resolveSceneSnapshot(initialLight);
+      const initialPrefs = readPrefs();
+
+      let state = {
+        ...initialPrefs,
+        isLight: initialLight,
+        ...initialScene
+      };
+
+      let boundThemeRuntime = null;
+      let activeOverrideDisposer = null;
+      let boundSlotsService = null;
+      let brandSlotDisposers = [];
+      let wallpaperChecked = false;
+
+      const persist = () => {
+        try {
+          if (typeof localStorage === 'undefined') return;
+          localStorage.setItem(STUDIO_HOST_THEME_STORAGE_KEY, JSON.stringify({
+            enabled: Boolean(state.enabled),
+            userSet: Boolean(state.userSet),
+            replaceBrand: Boolean(state.replaceBrand),
+            replaceBrandUserSet: Boolean(state.replaceBrandUserSet),
+            material: state.material,
+            layoutMode: state.layoutMode,
+            blurLevel: state.blurLevel,
+            petals: Boolean(state.petals),
+            petalsUserSet: Boolean(state.petalsUserSet),
+            gauze: Boolean(state.gauze),
+            intensity: state.intensity,
+            hideOrb: Boolean(state.hideOrb),
+            hideOrbUserSet: Boolean(state.hideOrbUserSet)
+          }));
+        } catch (err) {
+          warnSilent('hostTheme.save', err);
+        }
+      };
+
+      const disposeBrandSlots = () => {
+        for (const d of brandSlotDisposers) {
+          try { if (typeof d === 'function') d(); } catch {}
+        }
+        brandSlotDisposers = [];
+      };
+
+      const applyBrandSlots = () => {
+        if (!boundSlotsService) return;
+        if (state.enabled && state.replaceBrand) {
+          if (brandSlotDisposers.length > 0) return;
+          const defs = [
+            ['sidebar.brand.mark', StudioBrandMark],
+            ['sidebar.brand.name', StudioBrandName],
+            ['conversation.hero.brand.mark', StudioHeroBrandMark]
+          ];
+          for (const [slotName, Comp] of defs) {
+            try {
+              const disp = boundSlotsService.inject(slotName, () => boundSlotsService.register({ name: slotName }, Comp));
+              if (typeof disp === 'function') brandSlotDisposers.push(disp);
+            } catch {}
+          }
+        } else {
+          disposeBrandSlots();
+        }
+      };
+
+      const applyTokenOverride = () => {
+        if (!boundThemeRuntime || typeof boundThemeRuntime.overrideTokens !== 'function') return;
+        if (state.enabled) {
+          if (!activeOverrideDisposer) {
+            activeOverrideDisposer = boundThemeRuntime.overrideTokens(STUDIO_HOST_OVERRIDE_SOURCE, STUDIO_DSH_TOKENS);
+          }
+        } else if (activeOverrideDisposer) {
+          try { activeOverrideDisposer(); } catch {}
+          activeOverrideDisposer = null;
+        }
+      };
+
+      const applyDom = () => {
+        if (typeof document === 'undefined' || !document.documentElement) return;
+        const html = document.documentElement;
+        const existingStyle = document.getElementById(STUDIO_HOST_STYLE_ID);
+        if (state.enabled) {
+          if (!existingStyle && typeof HOST_THEME_CSS === 'string' && document.head) {
+            const styleEl = document.createElement('style');
+            styleEl.id = STUDIO_HOST_STYLE_ID;
+            styleEl.textContent = HOST_THEME_CSS;
+            document.head.appendChild(styleEl);
+          }
+          html.dataset.nai5HostTheme = 'on';
+          html.dataset.nai5HostMaterial = state.material || 'liquid';
+          html.dataset.nai5HostScheme = state.isLight ? 'light' : 'dark';
+          html.dataset.nai5HostLayout = state.layoutMode || 'atelier';
+          html.dataset.nai5HostIntensity = state.intensity || 'balanced';
+          html.dataset.nai5HostBlur = state.blurLevel || 'medium';
+        } else {
+          if (existingStyle) existingStyle.remove();
+          delete html.dataset.nai5HostTheme;
+          delete html.dataset.nai5HostMaterial;
+          delete html.dataset.nai5HostScheme;
+          delete html.dataset.nai5HostLayout;
+          delete html.dataset.nai5HostIntensity;
+          delete html.dataset.nai5HostBlur;
+        }
+      };
+
+      const emit = () => {
+        applyDom();
+        applyTokenOverride();
+        applyBrandSlots();
+        const snap = { ...state };
+        listeners.forEach((fn) => {
+          try { fn(snap); } catch {}
+        });
+      };
+
+      const maybeProbeWallpaper = () => {
+        if (wallpaperChecked || state.scenePref !== 'wallpaper' || typeof fetch !== 'function') return;
+        wallpaperChecked = true;
+        fetch('/api/novelai/wallpaper', { method: 'HEAD' })
+          .then((res) => {
+            if (!res.ok && state.scenePref === 'wallpaper') {
+              const fallback = resolveSceneSnapshot(state.isLight);
+              state = { ...state, ...fallback, scenePref: 'auto' };
+              emit();
+            }
+          })
+          .catch(() => {});
+      };
+
+      return {
+        getState() {
+          return { ...state };
+        },
+        subscribe(fn) {
+          listeners.add(fn);
+          return () => listeners.delete(fn);
+        },
+        subscribeCommand(fn) {
+          commandListeners.add(fn);
+          return () => commandListeners.delete(fn);
+        },
+        applyServerDefaults(cfg = {}) {
+          if (!cfg || typeof cfg !== 'object') return;
+          let changed = false;
+          const next = { ...state };
+          if (!state.userSet && typeof cfg.enabled === 'boolean' && next.enabled !== cfg.enabled) {
+            next.enabled = cfg.enabled;
+            changed = true;
+          }
+          if (!state.replaceBrandUserSet && typeof cfg.replaceBrand === 'boolean' && next.replaceBrand !== cfg.replaceBrand) {
+            next.replaceBrand = cfg.replaceBrand;
+            changed = true;
+          }
+          if (changed) {
+            state = next;
+            emit();
+          }
+        },
+        update(patch) {
+          if (!patch || typeof patch !== 'object') return;
+          const nextPatch = { ...patch };
+          if (Object.prototype.hasOwnProperty.call(patch, 'enabled')) nextPatch.userSet = true;
+          if (Object.prototype.hasOwnProperty.call(patch, 'replaceBrand')) nextPatch.replaceBrandUserSet = true;
+          if (Object.prototype.hasOwnProperty.call(patch, 'petals')) nextPatch.petalsUserSet = true;
+          if (Object.prototype.hasOwnProperty.call(patch, 'hideOrb')) nextPatch.hideOrbUserSet = true;
+          state = { ...state, ...nextPatch };
+          persist();
+          emit();
+        },
+        cycleLayoutMode() {
+          const order = ['atelier', 'zen', 'classic'];
+          const next = order[(order.indexOf(state.layoutMode) + 1) % order.length];
+          state = { ...state, layoutMode: next };
+          persist();
+          emit();
+          return next;
+        },
+        cycleScene() {
+          const curId = state.scenePref === 'auto'
+            ? (state.isLight ? 'dawn-snow' : 'moonblade')
+            : state.scenePref;
+          const idx = STUDIO_SCENES.findIndex((s) => s.id === curId);
+          const nextScene = STUDIO_SCENES[(idx + 1) % STUDIO_SCENES.length] || STUDIO_SCENES[0];
+          this.requestSceneChange(nextScene.id);
+          return nextScene.id;
+        },
+        syncFromStudio(info = {}) {
+          const nextBgUrl = info.bgUrl !== undefined ? info.bgUrl : state.bgUrl;
+          const nextBgGradient = info.bgGradient !== undefined ? info.bgGradient : state.bgGradient;
+          const next = {
+            bgUrl: nextBgUrl,
+            bgGradient: nextBgUrl ? '' : nextBgGradient,
+            bgPos: info.bgPos || state.bgPos,
+            sceneTitle: info.sceneTitle || state.sceneTitle,
+            scenePref: info.scenePref || state.scenePref,
+            intensity: ['soft', 'balanced', 'vivid'].includes(info.intensity) ? info.intensity : state.intensity,
+            isLight: typeof info.isLight === 'boolean' ? info.isLight : state.isLight
+          };
+          if (
+            next.bgUrl === state.bgUrl &&
+            next.bgGradient === state.bgGradient &&
+            next.bgPos === state.bgPos &&
+            next.sceneTitle === state.sceneTitle &&
+            next.scenePref === state.scenePref &&
+            next.intensity === state.intensity &&
+            next.isLight === state.isLight
+          ) {
+            return;
+          }
+          state = { ...state, ...next };
+          emit();
+        },
+        requestSceneChange(sceneId) {
+          const nextId = sceneId || 'auto';
+          try {
+            if (typeof localStorage !== 'undefined') localStorage.setItem('dsh_nai5_scene_pref_v1', nextId);
+          } catch {}
+          const resolved = resolveSceneSnapshot(state.isLight);
+          state = { ...state, ...resolved, scenePref: nextId };
+          emit();
+          commandListeners.forEach((fn) => {
+            try { fn({ type: 'SET_SCENE', sceneId: nextId }); } catch {}
+          });
+        },
+        requestIntensityChange(level) {
+          if (!['soft', 'balanced', 'vivid'].includes(level)) return;
+          try {
+            if (typeof localStorage !== 'undefined') localStorage.setItem('dsh_nai5_bg_intensity_v1', level);
+          } catch {}
+          state = { ...state, intensity: level };
+          persist();
+          emit();
+          commandListeners.forEach((fn) => {
+            try { fn({ type: 'SET_INTENSITY', intensity: level }); } catch {}
+          });
+        },
+        bindSlots(slotsService) {
+          boundSlotsService = slotsService || null;
+          applyBrandSlots();
+          return () => {
+            disposeBrandSlots();
+            boundSlotsService = null;
+          };
+        },
+        bindThemeService(themeRuntime, themeCtx) {
+          boundThemeRuntime = themeRuntime || null;
+          const syncScheme = (snapshot) => {
+            const nextIsLight = snapshot && snapshot.active
+              ? snapshot.active.colorScheme === 'light'
+              : detectHostIsLight();
+            const scenePatch = state.scenePref === 'auto' ? resolveSceneSnapshot(nextIsLight) : {};
+            state = { ...state, isLight: nextIsLight, ...scenePatch };
+            emit();
+          };
+
+          if (themeRuntime && typeof themeRuntime.getTheme === 'function') {
+            try { syncScheme(themeRuntime.getTheme()); } catch {}
+          } else {
+            emit();
+          }
+          maybeProbeWallpaper();
+
+          let offChange = null;
+          if (themeCtx && typeof themeCtx.on === 'function') {
+            offChange = themeCtx.on('theme/change', syncScheme);
+          }
+
+          return () => {
+            if (typeof offChange === 'function') {
+              try { offChange(); } catch {}
+            }
+            if (activeOverrideDisposer) {
+              try { activeOverrideDisposer(); } catch {}
+              activeOverrideDisposer = null;
+            }
+            boundThemeRuntime = null;
+            if (typeof document !== 'undefined' && document.documentElement) {
+              delete document.documentElement.dataset.nai5HostTheme;
+              delete document.documentElement.dataset.nai5HostMaterial;
+              delete document.documentElement.dataset.nai5HostScheme;
+              delete document.documentElement.dataset.nai5HostLayout;
+              delete document.documentElement.dataset.nai5HostIntensity;
+              delete document.documentElement.dataset.nai5HostBlur;
+              const styleEl = document.getElementById(STUDIO_HOST_STYLE_ID);
+              if (styleEl) styleEl.remove();
+            }
+          };
+        }
+      };
+    })();
+
+    function StudioHostBackdrop() {
+      const hostState = useStudioHostState();
+      if (!hostState.enabled) return null;
+
+      const resolvedBg = hostState.bgUrl ? `url("${hostState.bgUrl}")` : (hostState.bgGradient || '');
+      const artStyle = (resolvedBg || hostState.bgPos)
+        ? {
+            ...(resolvedBg ? { backgroundImage: resolvedBg } : {}),
+            ...(hostState.bgPos ? { backgroundPosition: hostState.bgPos } : {})
+          }
+        : undefined;
+
+      return h('div', { id: 'nai5-host-backdrop', 'aria-hidden': 'true' },
+        h('div', { className: 'nai5-host-bg-art', style: artStyle }),
+        h('div', { className: 'nai5-host-bg-veil' }),
+        hostState.gauze && h('div', { className: 'nai5-host-gauze' }),
+        hostState.petals && h('div', { className: 'nai5-host-petals' },
+          STUDIO_PARTICLES.slice(0, 10).map((p, i) =>
+            h('div', {
+              key: i,
+              className: `nai5-host-petal ${p.kind === 'snow' ? 'is-snow' : 'is-maple'}`,
+              style: { left: p.left, animationDelay: p.delay, animationDuration: p.dur }
+            }, h(Icon, { name: p.kind === 'snow' ? 'snowflake' : 'maple', size: p.size }))
+          )
+        )
+      );
+    }
+
+    function StudioHostThemeSettingsCard() {
+      const hostState = useStudioHostState();
+
+      return h('div', { className: 'nai5-dsh-settings-card' },
+        h('div', { className: 'nai5-dsh-settings-head' },
+          h('div', { className: 'nai5-dsh-settings-title' },
+            h('span', { className: 'nai5-dsh-settings-seal' }, 'N5'),
+            h('div', null,
+              h('div', { style: { fontSize: '13px', fontWeight: 700, color: 'var(--dsw-alias-label-primary)' } }, 'NAI5 Studio · DSH 全局界面改造'),
+              h('div', { style: { fontSize: '11px', color: 'var(--dsw-alias-label-tertiary)' } },
+                hostState.enabled
+                  ? `已开启 · 画卷《${hostState.sceneTitle}》 · 枫霜液态玻璃全域重塑`
+                  : '已关闭（当前保持 DSH 原生外观与布局，仅保留独立悬浮球/工作台）'
+              )
+            )
+          ),
+          h('button', {
+            type: 'button',
+            className: `nai5-dsh-pill ${hostState.enabled ? 'active' : ''}`,
+            onClick: () => studioHostTheme.update({ enabled: !hostState.enabled })
+          }, hostState.enabled ? '全局改造：已开启' : '开启 DSH 界面改造')
+        ),
+
+        hostState.enabled && h(React.Fragment, null,
+          h('div', { className: 'nai5-dsh-settings-row' },
+            h('span', null, '空间布局'),
+            h('div', { className: 'nai5-dsh-pill-group' },
+              STUDIO_LAYOUT_MODES.map((m) =>
+                h('button', {
+                  key: m.id,
+                  type: 'button',
+                  className: `nai5-dsh-pill ${hostState.layoutMode === m.id ? 'active' : ''}`,
+                  onClick: () => studioHostTheme.update({ layoutMode: m.id })
+                }, m.label)
+              )
+            )
+          ),
+
+          h('div', { className: 'nai5-dsh-settings-row' },
+            h('span', null, '画卷通透'),
+            h('div', { className: 'nai5-dsh-pill-group' },
+              [
+                { id: 'soft', label: '静谧' },
+                { id: 'balanced', label: '平衡' },
+                { id: 'vivid', label: '浓映' }
+              ].map((lv) =>
+                h('button', {
+                  key: lv.id,
+                  type: 'button',
+                  className: `nai5-dsh-pill ${hostState.intensity === lv.id ? 'active' : ''}`,
+                  onClick: () => studioHostTheme.requestIntensityChange(lv.id)
+                }, lv.label)
+              )
+            )
+          ),
+
+          h('div', { className: 'nai5-dsh-settings-row' },
+            h('span', null, '玻璃材质'),
+            h('div', { className: 'nai5-dsh-pill-group' },
+              [
+                { id: 'liquid', label: '液态玻璃' },
+                { id: 'frosted', label: '柔雾磨砂' }
+              ].map((mat) =>
+                h('button', {
+                  key: mat.id,
+                  type: 'button',
+                  className: `nai5-dsh-pill ${(hostState.material || 'liquid') === mat.id ? 'active' : ''}`,
+                  onClick: () => studioHostTheme.update({ material: mat.id })
+                }, mat.label)
+              )
+            )
+          ),
+
+          h('div', { className: 'nai5-dsh-settings-row' },
+            h('span', null, '磨砂模糊'),
+            h('div', { className: 'nai5-dsh-pill-group' },
+              [
+                { id: 'low', label: '清透' },
+                { id: 'medium', label: '柔和' },
+                { id: 'high', label: '浓霜' }
+              ].map((bl) =>
+                h('button', {
+                  key: bl.id,
+                  type: 'button',
+                  className: `nai5-dsh-pill ${hostState.blurLevel === bl.id ? 'active' : ''}`,
+                  onClick: () => studioHostTheme.update({ blurLevel: bl.id })
+                }, bl.label)
+              )
+            )
+          ),
+
+          h('div', { className: 'nai5-dsh-settings-row' },
+            h('span', null, '氛围与品牌'),
+            h('div', { className: 'nai5-dsh-pill-group' },
+              h('button', {
+                type: 'button',
+                className: `nai5-dsh-pill ${hostState.petals ? 'active' : ''}`,
+                onClick: () => studioHostTheme.update({ petals: !hostState.petals })
+              }, hostState.petals ? '✓ 落枫飞雪' : '落枫飞雪'),
+              h('button', {
+                type: 'button',
+                className: `nai5-dsh-pill ${hostState.gauze ? 'active' : ''}`,
+                onClick: () => studioHostTheme.update({ gauze: !hostState.gauze })
+              }, hostState.gauze ? '✓ 金线菱纱' : '金线菱纱'),
+              h('button', {
+                type: 'button',
+                className: `nai5-dsh-pill ${hostState.replaceBrand ? 'active' : ''}`,
+                title: '开启后将 DSH 左侧边栏和新建对话页品牌标识替换为 NAI5 Studio',
+                onClick: () => studioHostTheme.update({ replaceBrand: !hostState.replaceBrand })
+              }, hostState.replaceBrand ? '✓ 替换宿主品牌' : '保留原品牌'),
+              h('button', {
+                type: 'button',
+                className: `nai5-dsh-pill ${!hostState.hideOrb ? 'active' : ''}`,
+                title: '启用全局改造时可选择隐藏右下角悬浮球（侧栏与顶栏均有快捷入口）',
+                onClick: () => studioHostTheme.update({ hideOrb: !hostState.hideOrb })
+              }, hostState.hideOrb ? '悬浮球：自动隐身' : '悬浮球：桌面常驻')
+            )
+          ),
+
+          h('div', { className: 'nai5-dsh-settings-row' },
+            h('span', null, '背景画卷'),
+            h('div', { className: 'nai5-dsh-pill-group' },
+              h('button', {
+                type: 'button',
+                className: `nai5-dsh-pill ${hostState.scenePref === 'auto' ? 'active' : ''}`,
+                onClick: () => studioHostTheme.requestSceneChange('auto')
+              }, '随明暗自动'),
+              STUDIO_SCENES.map((sc) =>
+                h('button', {
+                  key: sc.id,
+                  type: 'button',
+                  className: `nai5-dsh-pill ${hostState.scenePref === sc.id ? 'active' : ''}`,
+                  onClick: () => studioHostTheme.requestSceneChange(sc.id)
+                }, sc.title)
+              ),
+              h('button', {
+                type: 'button',
+                className: 'nai5-dsh-pill',
+                onClick: () => {
+                  if (typeof studioBus !== 'undefined') studioBus.emit({ type: 'OPEN', tab: 'studio' });
+                }
+              }, '打开工坊上传壁纸')
+            )
+          )
+        )
+      );
     }
 
     // --- src/bridge.js ---
@@ -3865,9 +7324,9 @@ window.__ModuleLoader__.load({
         let obs = null;
         if (typeof MutationObserver !== 'undefined' && document.documentElement) {
           obs = new MutationObserver(updateTheme);
-          obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-color-mode', 'style'] });
+          obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-color-mode', 'data-ds-theme-source', 'style'] });
           if (document.body) {
-            obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'style'] });
+            obs.observe(document.body, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-ds-dark-theme', 'style'] });
           }
         }
         return () => {
@@ -3943,6 +7402,18 @@ window.__ModuleLoader__.load({
           return 'balanced';
         }
       });
+
+      useEffect(() => {
+        if (typeof studioHostTheme === 'undefined') return undefined;
+        return studioHostTheme.subscribeCommand((cmd) => {
+          if (!cmd) return;
+          if (cmd.type === 'SET_SCENE' && cmd.sceneId) {
+            setScenePref(cmd.sceneId);
+          } else if (cmd.type === 'SET_INTENSITY' && ['soft', 'balanced', 'vivid'].includes(cmd.intensity)) {
+            setBgIntensity(cmd.intensity);
+          }
+        });
+      }, []);
 
       const selectScene = useCallback((id) => {
         const nextId = id || 'auto';
@@ -4130,9 +7601,27 @@ window.__ModuleLoader__.load({
     }
 
     function useWindowGeometry(setActiveTab) {
+      const [isMobileViewport, setIsMobileViewport] = useState(() => (typeof window !== 'undefined' ? window.innerWidth <= 820 : false));
+      useEffect(() => {
+        const onViewportResize = () => {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          setIsMobileViewport(vw <= 820);
+          setOrbPos(prev => ({
+            right: Math.max(10, Math.min(Math.max(10, vw - (vw <= 820 ? 64 : 180)), prev.right)),
+            bottom: Math.max(12, Math.min(Math.max(12, vh - 68), prev.bottom))
+          }));
+        };
+        window.addEventListener('resize', onViewportResize);
+        return () => window.removeEventListener('resize', onViewportResize);
+      }, []);
+
       const [winMode, setWinMode] = useState(() => {
         try {
-          return localStorage.getItem('dsh_nai5_win_mode_v5') || 'open';
+          const saved = localStorage.getItem('dsh_nai5_win_mode_v5');
+          if (saved) return saved;
+          if (typeof window !== 'undefined' && window.innerWidth <= 820) return 'minimized';
+          return 'open';
         } catch (err) {
           warnSilent('win.readMode', err);
           return 'open';
@@ -4164,13 +7653,22 @@ window.__ModuleLoader__.load({
       });
 
       const [orbPos, setOrbPos] = useState(() => {
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
         try {
           const saved = JSON.parse(localStorage.getItem('dsh_nai5_orb_pos_v5') || 'null');
-          if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') return saved;
+          if (saved && typeof saved.right === 'number' && typeof saved.bottom === 'number') {
+            const maxRight = Math.max(10, vw - (vw <= 820 ? 64 : 180));
+            const maxBottom = Math.max(12, vh - 80);
+            return {
+              right: Math.max(10, Math.min(maxRight, saved.right)),
+              bottom: Math.max(12, Math.min(maxBottom, saved.bottom))
+            };
+          }
         } catch (err) {
           warnSilent('win.readOrb', err);
         }
-        return { right: 28, bottom: 78 };
+        return vw <= 820 ? { right: 14, bottom: 138 } : { right: 28, bottom: 78 };
       });
 
       const winRectRef = useRef(winRect);
@@ -4228,7 +7726,7 @@ window.__ModuleLoader__.load({
         };
       }, [setActiveTab, updateWinMode]);
 
-      const [mainColSplitX, setMainColSplitX] = useState(41);
+      const [mainColSplitX, setMainColSplitX] = useState(44);
       const [styleSplitX, setStyleSplitX] = useState(50);
       const [vertSplitRatio, setVertSplitRatio] = useState(1.05);
       const workbenchBodyRef = useRef(null);
@@ -4261,11 +7759,17 @@ window.__ModuleLoader__.load({
       }, [isMaximized]);
 
       useEffect(() => {
+        const readClientXY = (ev) => {
+          const pt = (ev.touches && ev.touches[0]) || (ev.changedTouches && ev.changedTouches[0]) || ev;
+          return { x: pt.clientX, y: pt.clientY };
+        };
         const onMove = (e) => {
           const d = dragRef.current;
           if (!d) return;
-          const dx = e.clientX - d.startX;
-          const dy = e.clientY - d.startY;
+          const { x: clientX, y: clientY } = readClientXY(e);
+          if (typeof clientX !== 'number' || typeof clientY !== 'number') return;
+          const dx = clientX - d.startX;
+          const dy = clientY - d.startY;
           const vw = window.innerWidth;
           const vh = window.innerHeight;
 
@@ -4285,12 +7789,14 @@ window.__ModuleLoader__.load({
             setWinRect({ x, y, w, h });
           } else if (d.mode === 'orb') {
             if (Math.hypot(dx, dy) > 4) d.moved = true;
-            const nr = Math.max(12, Math.min(vw - 180, d.origRight - dx));
-            const nb = Math.max(12, Math.min(vh - 60, d.origBottom - dy));
+            if (e.cancelable && d.moved) e.preventDefault();
+            const orbSpan = vw <= 820 ? 64 : 180;
+            const nr = Math.max(10, Math.min(vw - orbSpan, d.origRight - dx));
+            const nb = Math.max(12, Math.min(vh - 68, d.origBottom - dy));
             setOrbPos({ right: nr, bottom: nb });
           } else if (d.mode === 'split_main_col') {
             const totalW = Math.max(600, d.bodyW || 1100);
-            const nextPct = Math.max(38, Math.min(70, d.origPct + (dx / totalW) * 100));
+            const nextPct = Math.max(30, Math.min(56, d.origPct + (dx / totalW) * 100));
             setMainColSplitX(Math.round(nextPct * 10) / 10);
           } else if (d.mode === 'split_h') {
             const totalW = Math.max(200, d.rowW || 500);
@@ -4322,13 +7828,20 @@ window.__ModuleLoader__.load({
         };
         window.addEventListener('mousemove', onMove);
         window.addEventListener('mouseup', onUp);
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', onUp);
+        window.addEventListener('touchcancel', onUp);
         return () => {
           window.removeEventListener('mousemove', onMove);
           window.removeEventListener('mouseup', onUp);
+          window.removeEventListener('touchmove', onMove);
+          window.removeEventListener('touchend', onUp);
+          window.removeEventListener('touchcancel', onUp);
         };
       }, []);
 
       return {
+        isMobileViewport,
         winMode,
         updateWinMode,
         isMaximized,
@@ -4459,7 +7972,7 @@ window.__ModuleLoader__.load({
 
       const handleMouseDown = useCallback((e) => {
         if (e.button !== 0 && e.button !== 1) return;
-        if (e.target.closest('button, input, select, .nai5-lightbox-topbar, .nai5-lightbox-bottombar, .nai5-lightbox-drawer')) return;
+        if (e.target.closest('button, input, select, [draggable="true"], .nai5-lightbox-topbar, .nai5-lightbox-bottombar, .nai5-lightbox-inspector, .nai5-lightbox-drawer, .nai5-lb-island, .nai5-lb-dock, .nai5-lb-popover, .nai5-lb-ctx-menu')) return;
         e.preventDefault();
         e.stopPropagation();
         isPanningRef.current = true;
@@ -4946,7 +8459,10 @@ window.__ModuleLoader__.load({
 
       const [bridgeLocks, setBridgeLocks] = useState(() => {
         try {
-          const saved = localStorage.getItem('dsh_nai5_bridge_locks_v1');
+          if (localStorage.getItem('dsh_nai5_bridge_locks_v1')) {
+            localStorage.removeItem('dsh_nai5_bridge_locks_v1');
+          }
+          const saved = localStorage.getItem('dsh_nai5_bridge_locks_v2');
           if (saved) return JSON.parse(saved);
         } catch (err) {
           warnSilent('bridge.readLocks', err);
@@ -4960,14 +8476,24 @@ window.__ModuleLoader__.load({
           lockChars2D: false
         };
       });
+      const [ephemeralActive, setEphemeralActive] = useState(false);
       const [autoMirrorAgent, setAutoMirrorAgent] = useState(true);
       const [agentGenStatus, setAgentGenStatus] = useState('idle');
+
+      const clearEphemeralLock = useCallback(() => {
+        setEphemeralActive(false);
+        fetch('/api/novelai/bridge', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ephemeral: { active: false } })
+        }).catch((err) => warnSilent('bridge.clearEphemeral', err));
+      }, []);
 
       const toggleBridgeLock = useCallback((key) => {
         setBridgeLocks(prev => {
           const next = { ...prev, [key]: !prev[key] };
           try {
-            localStorage.setItem('dsh_nai5_bridge_locks_v1', JSON.stringify(next));
+            localStorage.setItem('dsh_nai5_bridge_locks_v2', JSON.stringify(next));
           } catch (err) {
             warnSilent('bridge.saveLocks', err);
           }
@@ -4975,39 +8501,91 @@ window.__ModuleLoader__.load({
         });
       }, []);
 
+      const prevLocksEnabledRef = useRef(Boolean(bridgeLocks.enabled));
+
       useEffect(() => {
-        const timer = setTimeout(() => {
-          const activeCharBoxes = characterPrompts
-            .filter(c => c && (c.prompt || c.useCoords))
-            .map(c => ({
-              prompt: (c.prompt || '').trim(),
-              negativePrompt: (c.negativePrompt || '').trim(),
-              x: Number(c.x) ?? 0.5,
-              y: Number(c.y) ?? 0.5,
-              useCoords: c.useCoords !== false
-            }));
-          const selArtist = artistPresets.find(a => a.id === selectedArtistId);
+        if (!bridgeLocks.enabled) {
           fetch('/api/novelai/bridge', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              locks: bridgeLocks,
-              overrides: {
-                artistId: selectedArtistId,
-                artistName: selArtist ? selArtist.name : '',
-                stylePrompt,
-                aspectRatio,
-                width: Number(width) || 832,
-                height: Number(height) || 1216,
-                ucMode,
-                negativePrompt,
-                seedMode,
-                seed: seedMode === 'fixed' ? seed : '',
-                characterPrompts: activeCharBoxes
-              }
-            })
+            body: JSON.stringify({ locks: bridgeLocks, ephemeral: { active: false } })
+          }).catch((err) => warnSilent('bridge.bootReset', err));
+        }
+      }, []);
+
+      useEffect(() => {
+        if (!ephemeralActive || typeof window === 'undefined' || typeof document === 'undefined') return undefined;
+        const armedUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        let checkTimer = null;
+        const checkNav = () => {
+          if (checkTimer) window.clearTimeout(checkTimer);
+          checkTimer = window.setTimeout(() => {
+            checkTimer = null;
+            const curUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+            if (curUrl !== armedUrl || document.querySelector('[data-phase="hero"]')) {
+              clearEphemeralLock();
+            }
+          }, 150);
+        };
+        const onNavClick = (e) => {
+          if (e.target?.closest?.('[data-sidebar-scrollport], [data-new-chat]')) {
+            checkNav();
+          }
+        };
+        window.addEventListener('popstate', checkNav);
+        window.addEventListener('hashchange', checkNav);
+        document.addEventListener('click', onNavClick, true);
+        return () => {
+          if (checkTimer) window.clearTimeout(checkTimer);
+          window.removeEventListener('popstate', checkNav);
+          window.removeEventListener('hashchange', checkNav);
+          document.removeEventListener('click', onNavClick, true);
+        };
+      }, [ephemeralActive, clearEphemeralLock]);
+
+      useEffect(() => {
+        const isEnabled = Boolean(bridgeLocks.enabled);
+        const wasEnabled = prevLocksEnabledRef.current;
+        prevLocksEnabledRef.current = isEnabled;
+
+        if (!isEnabled && !wasEnabled) {
+          return undefined;
+        }
+
+        const delayMs = isEnabled ? 320 : 60;
+        const timer = setTimeout(() => {
+          const bodyPayload = { locks: bridgeLocks };
+          if (isEnabled) {
+            const activeCharBoxes = characterPrompts
+              .filter(c => c && (c.prompt || c.useCoords))
+              .map(c => ({
+                prompt: (c.prompt || '').trim(),
+                negativePrompt: (c.negativePrompt || '').trim(),
+                x: Number(c.x) ?? 0.5,
+                y: Number(c.y) ?? 0.5,
+                useCoords: c.useCoords !== false
+              }));
+            const selArtist = artistPresets.find(a => a.id === selectedArtistId);
+            bodyPayload.overrides = {
+              artistId: selectedArtistId,
+              artistName: selArtist ? selArtist.name : '',
+              stylePrompt,
+              aspectRatio,
+              width: Number(width) || 832,
+              height: Number(height) || 1216,
+              ucMode,
+              negativePrompt,
+              seedMode,
+              seed: seedMode === 'fixed' ? seed : '',
+              characterPrompts: activeCharBoxes
+            };
+          }
+          fetch('/api/novelai/bridge', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bodyPayload)
           }).catch((err) => warnSilent('bridge.push', err));
-        }, 120);
+        }, delayMs);
         return () => clearTimeout(timer);
       }, [bridgeLocks, selectedArtistId, artistPresets, stylePrompt, aspectRatio, width, height, ucMode, negativePrompt, seedMode, seed, characterPrompts]);
 
@@ -5070,6 +8648,9 @@ window.__ModuleLoader__.load({
                 if (evState) {
                   setAgentGenStatus(evState.status === 'generating' && evState.source === 'agent' ? 'generating' : 'idle');
                 }
+                if (payload.bridge?.ephemeral !== undefined) {
+                  setEphemeralActive(Boolean(payload.bridge.ephemeral?.active));
+                }
               } catch (err) {
                 warnSilent('sse.hello', err);
               }
@@ -5110,6 +8691,9 @@ window.__ModuleLoader__.load({
                 const evState = payload.bridge?.lastEvent;
                 if (evState) {
                   setAgentGenStatus(evState.status === 'generating' && evState.source === 'agent' ? 'generating' : 'idle');
+                }
+                if (payload.bridge?.ephemeral !== undefined) {
+                  setEphemeralActive(Boolean(payload.bridge.ephemeral?.active));
                 }
               } catch (err) {
                 warnSilent('sse.bridge', err);
@@ -5161,6 +8745,9 @@ window.__ModuleLoader__.load({
         scheduleCloseOrbHud,
         bridgeLocks,
         setBridgeLocks,
+        ephemeralActive,
+        setEphemeralActive,
+        clearEphemeralLock,
         autoMirrorAgent,
         setAutoMirrorAgent,
         agentGenStatus,
@@ -6114,15 +9701,18 @@ window.__ModuleLoader__.load({
       isBusyGenerating,
       dragRef,
       balance,
-      accountInfo
+      accountInfo,
+      isMobileViewport = false,
+      material = 'liquid'
     }) {
       return h('div', {
-        className: `nai5-orb-wrapper ${themeClass}`,
+        className: `nai5-orb-wrapper ${themeClass} ${isMobileViewport ? 'is-mobile' : ''}`,
+        'data-material': material,
         style: { right: `${orbPos.right}px`, bottom: `${orbPos.bottom}px` },
-        onMouseEnter: openOrbHud,
-        onMouseLeave: scheduleCloseOrbHud
+        onMouseEnter: isMobileViewport ? undefined : openOrbHud,
+        onMouseLeave: isMobileViewport ? undefined : scheduleCloseOrbHud
       },
-        showOrbHud && h('div', {
+        !isMobileViewport && showOrbHud && h('div', {
           className: 'nai5-orb-hud',
           onClick: e => e.stopPropagation()
         },
@@ -6205,7 +9795,7 @@ window.__ModuleLoader__.load({
                     setBridgeLocks(prev => {
                       const next = { ...prev, enabled: true, lockSeed: true };
                       try {
-                        localStorage.setItem('dsh_nai5_bridge_locks_v1', JSON.stringify(next));
+                        localStorage.setItem('dsh_nai5_bridge_locks_v2', JSON.stringify(next));
                       } catch (err) {
                         warnSilent('hud.lockSeed', err);
                       }
@@ -6242,7 +9832,15 @@ window.__ModuleLoader__.load({
                 if (p) {
                   setSelectedArtistId(p.id);
                   setStylePrompt(p.prompt);
-                  setBridgeLocks(prev => ({ ...prev, enabled: true, lockStyle: true }));
+                  setBridgeLocks(prev => {
+                    const next = { ...prev, enabled: true, lockStyle: true };
+                    try {
+                      localStorage.setItem('dsh_nai5_bridge_locks_v2', JSON.stringify(next));
+                    } catch (err) {
+                      warnSilent('hud.lockStyle', err);
+                    }
+                    return next;
+                  });
                   showToast(`对话画风已切至: ${p.name}`);
                 }
               }
@@ -6269,7 +9867,15 @@ window.__ModuleLoader__.load({
                   className: `nai5-btn xs ${aspectRatio === r ? 'primary' : ''}`,
                   onClick: () => {
                     handleRatioChange(r);
-                    setBridgeLocks(prev => ({ ...prev, enabled: true, lockAspect: true }));
+                    setBridgeLocks(prev => {
+                      const next = { ...prev, enabled: true, lockAspect: true };
+                      try {
+                        localStorage.setItem('dsh_nai5_bridge_locks_v2', JSON.stringify(next));
+                      } catch (err) {
+                        warnSilent('hud.lockAspect', err);
+                      }
+                      return next;
+                    });
                   }
                 }, r)
               )
@@ -6304,6 +9910,18 @@ window.__ModuleLoader__.load({
               mode: 'orb',
               startX: e.clientX,
               startY: e.clientY,
+              origRight: orbPos.right,
+              origBottom: orbPos.bottom,
+              moved: false
+            };
+          },
+          onTouchStart: (e) => {
+            const pt = e.touches && e.touches[0];
+            if (!pt) return;
+            dragRef.current = {
+              mode: 'orb',
+              startX: pt.clientX,
+              startY: pt.clientY,
               origRight: orbPos.right,
               origBottom: orbPos.bottom,
               moved: false
@@ -6917,12 +10535,30 @@ window.__ModuleLoader__.load({
         setVibeReferences,
         preciseReferences = [],
         setPreciseReferences,
-        onUseCurrentCanvas
+        onUseCurrentCanvas,
+        model = 'nai-diffusion-5-full',
+        setModel,
+        genMode = 'txt2img',
+        effort,
+        setEffort,
+        setSteps
       } = props || {};
 
       const fileInputRef = useRef(null);
       const isPrecise = refTab === 'precise';
+      const isV5 = !String(model || '').includes('4-5') && !String(model || '').includes('4.5');
       const activeList = isPrecise ? preciseReferences : vibeReferences;
+      const maxRefs = isPrecise ? 16 : 6;
+      const minStrength = isPrecise && isV5 ? 0 : 0.05;
+      const maxStrength = isPrecise && isV5 ? 5.0 : 1.0;
+
+      const switchToV45 = () => {
+        if (setModel) setModel('nai-diffusion-4-5-full');
+        if (effort === 'medium') {
+          if (setEffort) setEffort('high');
+          if (setSteps) setSteps(28);
+        }
+      };
 
       const updateItem = (idx, patch) => {
         const updater = isPrecise ? setPreciseReferences : setVibeReferences;
@@ -6935,7 +10571,7 @@ window.__ModuleLoader__.load({
       };
 
       const addFiles = (files) => {
-        Array.from(files || []).slice(0, isPrecise ? 4 : 6).forEach((file) => {
+        Array.from(files || []).slice(0, maxRefs).forEach((file) => {
           const reader = new FileReader();
           reader.onload = () => {
             if (typeof reader.result !== 'string') return;
@@ -6943,24 +10579,28 @@ window.__ModuleLoader__.load({
               ? { image: reader.result, name: file.name, type: 'character&style', strength: 1.0, fidelity: 1.0 }
               : { image: reader.result, name: file.name, strength: 0.6, infoExtracted: 1.0 };
             const updater = isPrecise ? setPreciseReferences : setVibeReferences;
-            updater((prev) => [...prev, item].slice(0, isPrecise ? 4 : 6));
+            updater((prev) => [...prev, item].slice(0, maxRefs));
           };
           reader.readAsDataURL(file);
         });
       };
 
+      const hasCostumeOnV45 = isPrecise && !isV5 && preciseReferences.some((r) => r && r.type === 'costume');
+      const isV5Inpaint = isPrecise && isV5 && genMode === 'inpaint';
+      const isV5Vibe = !isPrecise && isV5;
+
       return h('div', { className: 'nai-ref-panel' },
         h('div', { className: 'nai-ref-tabs' },
           h('button', {
             type: 'button',
-            className: 'nai-pill-btn' + (!isPrecise ? ' is-active' : ''),
-            onClick: () => setRefTab('vibe')
-          }, '氛围迁移 Vibe (' + vibeReferences.length + ')'),
-          h('button', {
-            type: 'button',
             className: 'nai-pill-btn' + (isPrecise ? ' is-active' : ''),
             onClick: () => setRefTab('precise')
-          }, '精准参考 V4.5 (' + preciseReferences.length + ')'),
+          }, (isV5 ? '精准参考 V5 (' : '精准参考 V4.5 (') + preciseReferences.length + '/16)'),
+          h('button', {
+            type: 'button',
+            className: 'nai-pill-btn' + (!isPrecise ? ' is-active' : ''),
+            onClick: () => setRefTab('vibe')
+          }, '氛围迁移 Vibe (' + vibeReferences.length + '/6)'),
           h('div', { style: { flex: 1 } }),
           h('button', {
             type: 'button',
@@ -6981,50 +10621,125 @@ window.__ModuleLoader__.load({
             onChange: (e) => { addFiles(e.target.files); e.target.value = ''; }
           })
         ),
-        isPrecise ? h('div', { className: 'nai-ref-hint' }, '启用 V4.5 精准参考时将自动切换至 nai-diffusion-4-5-full 多段流上传，并与氛围迁移互斥。') : null,
+        isV5Inpaint ? h('div', { className: 'nai-ref-hint-row' },
+          h('span', { className: 'nai-ref-hint' }, 'NAI V5 局部重绘 (Inpaint) 暂不支持精准参考，请切换至 V4.5 或改用文生图/图生图。'),
+          setModel ? h('button', { type: 'button', className: 'nai-pill-btn', onClick: switchToV45 }, '切换 V4.5') : null
+        ) : null,
+        isV5Vibe ? h('div', { className: 'nai-ref-hint-row' },
+          h('span', { className: 'nai-ref-hint' }, '氛围迁移 Vibe 仅支持 NAI V4.5（生成时将自动切至 V4.5）。'),
+          setModel ? h('button', { type: 'button', className: 'nai-pill-btn', onClick: switchToV45 }, '立即切换 V4.5') : null
+        ) : null,
+        hasCostumeOnV45 ? h('div', { className: 'nai-ref-hint-row' },
+          h('span', { className: 'nai-ref-hint' }, '「仅服装 costume」为 NAI V5 专属参考类型，V4.5 下请改选其他类型或切回 V5。')
+        ) : null,
+        isPrecise && !isV5Inpaint ? h('div', { className: 'nai-ref-hint' },
+          isV5
+            ? 'NAI V5 原生精准参考：支持 0–5 强度、最多 16 张、服装参考与优先相同服装（与氛围迁移互斥）。'
+            : 'NAI V4.5 精准参考：支持 0–1 强度与还原度微调（与氛围迁移互斥）。'
+        ) : null,
         activeList.length === 0
           ? h('div', { className: 'nai-ref-empty' }, '暂无参考图。上传本地参考图或点击「抓当前成图」，即可微调迁移强度与提取率。')
           : h('div', { className: 'nai-ref-list' },
-              activeList.map((ref, idx) =>
-                h('div', { key: idx, className: 'nai-ref-card' },
+              activeList.map((ref, idx) => {
+                const refType = ref.type || 'character&style';
+                const rawStrength = Number(ref.strength ?? (isPrecise ? 1.0 : 0.6));
+                const displayStrength = Math.max(minStrength, Math.min(maxStrength, Number.isNaN(rawStrength) ? 1.0 : rawStrength));
+                const supportsOutfitToggle = isPrecise && isV5 && (
+                  refType === 'character' ||
+                  refType === 'character_mainoutfit' ||
+                  refType === 'character&style' ||
+                  refType === 'character&style_anyoutfit'
+                );
+                const outfitPriorityChecked = refType === 'character_mainoutfit' || refType === 'character&style';
+                const toggleOutfitPriority = (checked) => {
+                  if (refType === 'character' || refType === 'character_mainoutfit') {
+                    updateItem(idx, { type: checked ? 'character_mainoutfit' : 'character' });
+                  } else if (refType === 'character&style' || refType === 'character&style_anyoutfit') {
+                    updateItem(idx, { type: checked ? 'character&style' : 'character&style_anyoutfit' });
+                  }
+                };
+
+                return h('div', { key: idx, className: 'nai-ref-card' },
                   h('img', { src: ref.image, className: 'nai-ref-thumb', alt: ref.name || 'ref' }),
                   h('div', { className: 'nai-ref-controls' },
                     isPrecise
                       ? h('select', {
                           className: 'nai-select-mini',
-                          value: ref.type || 'character&style',
+                          value: refType,
                           onChange: (e) => updateItem(idx, { type: e.target.value })
                         },
-                          h('option', { value: 'character&style' }, '角色 + 画风'),
-                          h('option', { value: 'character' }, '仅角色'),
-                          h('option', { value: 'style' }, '仅画风')
+                          isV5
+                            ? h(React.Fragment, null,
+                                h('option', { value: 'character&style' }, '角色 + 画风 (含服装)'),
+                                h('option', { value: 'character&style_anyoutfit' }, '角色 + 画风 (自由服装)'),
+                                h('option', { value: 'character' }, '仅角色 (自由服装)'),
+                                h('option', { value: 'character_mainoutfit' }, '仅角色 (优先相同服装)'),
+                                h('option', { value: 'style' }, '仅画风'),
+                                h('option', { value: 'costume' }, '服装参考 (V5 专属)')
+                              )
+                            : h(React.Fragment, null,
+                                h('option', { value: 'character&style' }, '角色 + 画风'),
+                                h('option', { value: 'character' }, '仅角色'),
+                                h('option', { value: 'style' }, '仅画风'),
+                                refType === 'costume' ? h('option', { value: 'costume', disabled: true }, '服装参考 (需 V5)') : null,
+                                refType === 'character_mainoutfit' ? h('option', { value: 'character_mainoutfit' }, '仅角色 (优先相同服装 → 角色)') : null,
+                                refType === 'character&style_anyoutfit' ? h('option', { value: 'character&style_anyoutfit' }, '角色 + 画风 (自由服装 → 角色+画风)') : null
+                              )
+                        )
+                      : null,
+                    supportsOutfitToggle
+                      ? h('label', { className: 'nai-ref-outfit-toggle' },
+                          h('input', {
+                            type: 'checkbox',
+                            checked: outfitPriorityChecked,
+                            onChange: (e) => toggleOutfitPriority(e.target.checked)
+                          }),
+                          h('span', null, '优先相同服装')
                         )
                       : null,
                     h('label', { className: 'nai-ref-slider' },
-                      h('span', null, '参考强度 ' + Number(ref.strength ?? 0.6).toFixed(2)),
+                      h('span', { className: 'nai-ref-slider-head' },
+                        h('span', null, '参考强度 ' + displayStrength.toFixed(2)),
+                        h('input', {
+                          type: 'number',
+                          className: 'nai-ref-num-input',
+                          min: minStrength,
+                          max: maxStrength,
+                          step: 0.05,
+                          value: displayStrength,
+                          onChange: (e) => {
+                            const v = parseFloat(e.target.value);
+                            if (!Number.isNaN(v)) {
+                              updateItem(idx, { strength: Math.round(Math.max(minStrength, Math.min(maxStrength, v)) * 100) / 100 });
+                            }
+                          }
+                        })
+                      ),
                       h('input', {
                         type: 'range',
-                        min: 0.05,
-                        max: 1.0,
+                        min: minStrength,
+                        max: maxStrength,
                         step: 0.05,
-                        value: ref.strength ?? (isPrecise ? 1.0 : 0.6),
+                        value: displayStrength,
                         onChange: (e) => updateItem(idx, { strength: Number(e.target.value) })
                       })
                     ),
-                    h('label', { className: 'nai-ref-slider' },
-                      h('span', null, (isPrecise ? '还原度 ' : '信息提取 ') + Number(isPrecise ? (ref.fidelity ?? 1) : (ref.infoExtracted ?? 1)).toFixed(2)),
-                      h('input', {
-                        type: 'range',
-                        min: 0.05,
-                        max: 1.0,
-                        step: 0.05,
-                        value: isPrecise ? (ref.fidelity ?? 1.0) : (ref.infoExtracted ?? 1.0),
-                        onChange: (e) => updateItem(
-                          idx,
-                          isPrecise ? { fidelity: Number(e.target.value) } : { infoExtracted: Number(e.target.value) }
+                    !(isPrecise && isV5)
+                      ? h('label', { className: 'nai-ref-slider' },
+                          h('span', null, (isPrecise ? '还原度 ' : '信息提取 ') + Number(isPrecise ? (ref.fidelity ?? 1) : (ref.infoExtracted ?? 1)).toFixed(2)),
+                          h('input', {
+                            type: 'range',
+                            min: 0.05,
+                            max: 1.0,
+                            step: 0.05,
+                            value: isPrecise ? (ref.fidelity ?? 1.0) : (ref.infoExtracted ?? 1.0),
+                            onChange: (e) => updateItem(
+                              idx,
+                              isPrecise ? { fidelity: Number(e.target.value) } : { infoExtracted: Number(e.target.value) }
+                            )
+                          })
                         )
-                      })
-                    )
+                      : null
                   ),
                   h('button', {
                     type: 'button',
@@ -7032,8 +10747,8 @@ window.__ModuleLoader__.load({
                     onClick: () => removeItem(idx),
                     title: '移除参考图'
                   }, '✕')
-                )
-              )
+                );
+              })
             )
       );
     }
@@ -7111,6 +10826,8 @@ window.__ModuleLoader__.load({
       setMainColSplitX,
       bridgeLocks,
       toggleBridgeLock,
+      ephemeralActive = false,
+      clearEphemeralLock,
       autoMirrorAgent,
       setAutoMirrorAgent,
       sendToChatComposer,
@@ -7123,6 +10840,7 @@ window.__ModuleLoader__.load({
       setWidth,
       setHeight,
       aspectRatio,
+      setAspectRatio,
       pixelTier,
       setPixelTier,
       handleTierChange,
@@ -7236,17 +10954,38 @@ window.__ModuleLoader__.load({
       resetZoom,
       history,
       setLatestImage,
+      isMobileViewport = false,
       costInfo,
       isGenerating,
       handleGenerate,
       showToast
     }) {
       const [inspectorTab, setInspectorTab] = useState('prompt'); // 'prompt' | 'chars' | 'params'
+      const [mobilePane, setMobilePane] = useState('editor'); // 'editor' | 'stage'
       const [styleUcTab, setStyleUcTab] = useState('uc'); // 'uc' | 'style'
+      const [ucExpanded, setUcExpanded] = useState(true);
       const [showPromptMenu, setShowPromptMenu] = useState(false);
       const [showFilmstrip, setShowFilmstrip] = useState(true);
       const promptMenuRef = useRef(null);
       const modeFileRef = useRef(null);
+      const prevMobileGenRef = useRef(Boolean(isGenerating));
+      const lastMobileImageKeyRef = useRef(latestImage ? `${latestImage.source_path || latestImage.filePath || ''}:${latestImage.seed || ''}` : '');
+
+      const positiveTagCount = React.useMemo(
+        () => String(positivePrompt || '').split(',').map(s => s.trim()).filter(Boolean).length,
+        [positivePrompt]
+      );
+
+      useEffect(() => {
+        const started = !prevMobileGenRef.current && Boolean(isGenerating);
+        prevMobileGenRef.current = Boolean(isGenerating);
+        const imgKey = latestImage ? `${latestImage.source_path || latestImage.filePath || ''}:${latestImage.seed || ''}` : '';
+        const imageChanged = Boolean(imgKey && imgKey !== lastMobileImageKeyRef.current);
+        lastMobileImageKeyRef.current = imgKey;
+        if (isMobileViewport && (started || imageChanged)) {
+          setMobilePane('stage');
+        }
+      }, [isMobileViewport, isGenerating, latestImage]);
 
       useEffect(() => {
         if (!showPromptMenu) return;
@@ -7267,7 +11006,9 @@ window.__ModuleLoader__.load({
         const curH = Number(height) || 1216;
         setWidth(curH);
         setHeight(curW);
-        setPixelTier('custom');
+        const detected = detectAspectAndTier(curH, curW);
+        if (setAspectRatio) setAspectRatio(detected.aspectRatio);
+        setPixelTier(detected.pixelTier);
       };
 
       const toggleQuickEffort = () => {
@@ -7385,12 +11126,13 @@ window.__ModuleLoader__.load({
           })
         ),
 
-        // Positive Prompt Card (4 crisp header actions + overflow popover)
-        h('div', { className: 'nai5-card', style: { flex: 'none' } },
+        // Positive Prompt Card (flex-fills remaining inspector height cleanly)
+        h('div', { className: 'nai5-card is-prompt-card' },
           h('div', { className: 'nai5-label-bar' },
             h('span', { className: 'nai5-label-title' },
               h(Icon, { name: 'sparkles', size: 13, style: { color: 'var(--fx-crimson-soft)' } }),
-              '正向提示词'
+              '正向提示词',
+              h('span', { className: 'nai5-prompt-count' }, `${positiveTagCount} 词`)
             ),
             h('div', { style: { display: 'flex', alignItems: 'center', gap: '4px', flex: 'none' } },
               h('button', {
@@ -7521,11 +11263,17 @@ window.__ModuleLoader__.load({
           h('textarea', {
             ref: posTextareaRef,
             className: 'nai5-textarea',
-            rows: 6,
-            style: { minHeight: '132px', resize: 'vertical' },
-            placeholder: '输入全局画面描述、人数、构图机位、环境光影与动作交互...',
+            rows: 5,
+            style: { flex: 1, minHeight: '104px', resize: 'vertical' },
+            placeholder: '输入全局画面描述、人数、构图机位、环境光影与动作交互（Ctrl + Enter 立即出图）...',
             value: positivePrompt,
-            onChange: e => setPositivePrompt(e.target.value)
+            onChange: e => setPositivePrompt(e.target.value),
+            onKeyDown: e => {
+              if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                handleGenerate();
+              }
+            }
           }),
 
           showChunksDrawer && h(PromptChunksDrawer, {
@@ -7535,54 +11283,59 @@ window.__ModuleLoader__.load({
           })
         ),
 
-        // Unified Switchable Style / Negative UC Card
-        h('div', { className: 'nai5-card', style: { flex: 'none' } },
+        // Unified Smart-Collapsible Style / Negative UC Card
+        h('div', { className: 'nai5-card', style: { flex: 'none', gap: ucExpanded ? '8px' : '0' } },
           h('div', { className: 'nai5-label-bar' },
             h('div', { className: 'nai-seg-mini' },
               h('button', {
                 type: 'button',
                 className: `nai-seg-mini-btn ${styleUcTab === 'uc' ? 'active' : ''}`,
-                onClick: () => setStyleUcTab('uc')
-              }, '负向排他 UC'),
+                onClick: () => {
+                  setStyleUcTab('uc');
+                  setUcExpanded(true);
+                }
+              }, '负向 UC'),
               h('button', {
                 type: 'button',
                 className: `nai-seg-mini-btn ${styleUcTab === 'style' ? 'active' : ''}`,
-                onClick: () => setStyleUcTab('style')
-              }, '画师风格串 Style')
+                onClick: () => {
+                  setStyleUcTab('style');
+                  setUcExpanded(true);
+                }
+              }, '风格串')
             ),
-            styleUcTab === 'uc'
-              ? h('div', { style: { display: 'flex', alignItems: 'center', gap: '4px' } },
-                  [
-                    { id: 'safe', label: 'Safe' },
-                    { id: 'standard', label: '标准' },
-                    { id: 'minimal', label: '极简' }
-                  ].map(u =>
-                    h('button', {
-                      key: u.id,
-                      type: 'button',
-                      className: `nai5-btn xs ${ucMode === u.id ? 'primary' : ''}`,
-                      onClick: () => { setUcMode(u.id); setNegativePrompt(UC_PRESETS[u.id]); }
-                    }, u.label)
-                  ),
-                  h('button', {
-                    type: 'button',
-                    className: 'nai5-btn ghost xs',
-                    title: '复制负向排他词',
-                    onClick: () => copyToClipboard(negativePrompt, '负向排他词')
-                  }, h(Icon, { name: 'copy', size: 11 }))
-                )
-              : h('button', {
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' } },
+              styleUcTab === 'uc' && [
+                { id: 'safe', label: 'Safe' },
+                { id: 'standard', label: '标准' },
+                { id: 'minimal', label: '极简' }
+              ].map(u =>
+                h('button', {
+                  key: u.id,
                   type: 'button',
-                  className: 'nai5-btn ghost xs',
-                  title: '复制画师风格串',
-                  onClick: () => copyToClipboard(stylePrompt, '画师风格串')
-                }, h(Icon, { name: 'copy', size: 11 }), '复制画风')
+                  className: `nai5-btn xs ${ucMode === u.id ? 'primary' : ''}`,
+                  onClick: () => { setUcMode(u.id); setNegativePrompt(UC_PRESETS[u.id]); }
+                }, u.label)
+              ),
+              h('button', {
+                type: 'button',
+                className: 'nai5-btn ghost xs',
+                title: styleUcTab === 'uc' ? '复制负向排他词' : '复制画师风格串',
+                onClick: () => copyToClipboard(styleUcTab === 'uc' ? negativePrompt : stylePrompt, styleUcTab === 'uc' ? '负向排他词' : '画师风格串')
+              }, h(Icon, { name: 'copy', size: 11 })),
+              h('button', {
+                type: 'button',
+                className: `nai5-btn xs ${ucExpanded ? 'is-subtle-active' : ''}`,
+                title: ucExpanded ? '收起文本编辑框' : '展开微调负向 UC / 风格串',
+                onClick: () => setUcExpanded(v => !v)
+              }, ucExpanded ? '收起 ▴' : '展开 ▾')
+            )
           ),
-          styleUcTab === 'uc'
+          ucExpanded && (styleUcTab === 'uc'
             ? h('textarea', {
                 className: 'nai5-textarea',
                 rows: 3,
-                style: { minHeight: '72px', fontSize: '11px', resize: 'vertical' },
+                style: { minHeight: '64px', fontSize: '11px', resize: 'vertical' },
                 placeholder: '输入全局负向排他词 (Undesired Content)...',
                 value: negativePrompt,
                 onChange: e => setNegativePrompt(e.target.value)
@@ -7590,19 +11343,22 @@ window.__ModuleLoader__.load({
             : h('textarea', {
                 className: 'nai5-textarea',
                 rows: 3,
-                style: { minHeight: '72px', fontSize: '11px', resize: 'vertical' },
+                style: { minHeight: '64px', fontSize: '11px', resize: 'vertical' },
                 placeholder: '画师串与笔触质感词（由上方预设带出，可自由微调）...',
                 value: stylePrompt,
                 onChange: e => setStylePrompt(e.target.value)
-              })
+              }))
         ),
 
-        // Quick Aspect Strip Card
+        // Quick Aspect & All 5 Resolution Tiers Card
         h('div', { className: 'nai5-card', style: { flex: 'none', gap: '7px' } },
           h('div', { className: 'nai5-label-bar' },
             h('span', { className: 'nai5-label-title' }, '画幅比例与档位'),
-            h('span', { style: { fontSize: '11px', color: 'var(--fx-crimson-soft)', fontFamily: 'monospace' } },
-              `${width}×${height} · ${((width * height) / 1048576).toFixed(2)}MP`
+            h('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px' } },
+              pixelTier === 'custom' && h('span', { className: 'nai5-prompt-count' }, '自定义'),
+              h('span', { style: { fontSize: '11px', color: 'var(--fx-crimson-soft)', fontFamily: 'monospace' } },
+                `${width}×${height} · ${((width * height) / 1048576).toFixed(2)}MP`
+              )
             )
           ),
           h('div', { className: 'nai5-ratio-grid' },
@@ -7635,25 +11391,30 @@ window.__ModuleLoader__.load({
             )
           ),
           h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
-            h('select', {
-              className: 'nai5-select',
-              style: { flex: 1, padding: '4px 8px', fontSize: '11px' },
-              value: pixelTier,
-              onChange: e => handleTierChange(e.target.value === 'custom' ? 'custom' : Number(e.target.value))
-            },
-              h('option', { value: 0.4 }, '0.4 MP 小图'),
-              h('option', { value: 1 }, '1.0 MP 标准'),
-              h('option', { value: 1.5 }, '1.5 MP 大图'),
-              h('option', { value: 2 }, '2.0 MP 超清'),
-              h('option', { value: 3 }, '3.0 MP 极限'),
-              h('option', { value: 'custom' }, '自定义尺寸')
+            h('div', { className: 'nai-seg-mini', style: { flex: 1, display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)' } },
+              [
+                { v: 0.4, label: '0.4MP', tip: '0.4 MP 小图（极速草图）' },
+                { v: 1, label: '1.0MP', tip: '1.0 MP 标准（Opus 免费额度）' },
+                { v: 1.5, label: '1.5MP', tip: '1.5 MP 大图（精细立绘）' },
+                { v: 2, label: '2.0MP', tip: '2.0 MP 超清（海报级细节）' },
+                { v: 3, label: '3.0MP', tip: '3.0 MP 极限分辨率' }
+              ].map(t =>
+                h('button', {
+                  key: t.v,
+                  type: 'button',
+                  title: t.tip,
+                  className: `nai-seg-mini-btn ${pixelTier === t.v ? 'active' : ''}`,
+                  style: { textAlign: 'center', padding: '3.5px 2px', fontSize: '10.5px' },
+                  onClick: () => handleTierChange(t.v)
+                }, t.label)
+              )
             ),
             h('button', {
               type: 'button',
               className: 'nai5-btn xs',
               title: '一键互换宽与高 (竖屏 ⇄ 横屏)',
               onClick: swapDimensions
-            }, '⇄ 互换宽高')
+            }, '⇄')
           )
         )
       );
@@ -7802,9 +11563,15 @@ window.__ModuleLoader__.load({
                         className: 'nai5-textarea',
                         rows: 3,
                         style: { minHeight: '54px', fontSize: '11.5px' },
-                        placeholder: `角色 ${letter} 外观、发型、服装与专属动作 (如 source#hug / target#hug)...`,
+                        placeholder: `角色 ${letter} 外观、发型、服装与专属动作 (Ctrl + Enter 立即出图)...`,
                         value: cp.prompt,
-                        onChange: e => updateCharacterBox(idx, 'prompt', e.target.value)
+                        onChange: e => updateCharacterBox(idx, 'prompt', e.target.value),
+                        onKeyDown: e => {
+                          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                            e.preventDefault();
+                            handleGenerate();
+                          }
+                        }
                       }),
                       h('input', {
                         type: 'text',
@@ -7824,7 +11591,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'nai5-label-bar' },
             h('span', { className: 'nai5-label-title' },
               h(Icon, { name: 'palette', size: 13, style: { color: 'var(--fx-crimson-soft)' } }),
-              '参考图系统 (Vibe / V4.5 Precise)'
+              '参考图系统 (V5 / V4.5 Precise · Vibe)'
             )
           ),
           h(ReferencePanel, {
@@ -7834,7 +11601,13 @@ window.__ModuleLoader__.load({
             setVibeReferences,
             preciseReferences,
             setPreciseReferences,
-            onUseCurrentCanvas: handleUseCurrentCanvasAsRef
+            onUseCurrentCanvas: handleUseCurrentCanvasAsRef,
+            model,
+            setModel,
+            genMode,
+            effort,
+            setEffort,
+            setSteps
           })
         )
       );
@@ -7863,6 +11636,7 @@ window.__ModuleLoader__.load({
               }
             },
               h('option', { value: 'nai-diffusion-5-full' }, 'NAI V5 Full (主力旗舰)'),
+              h('option', { value: 'nai-diffusion-5-curated' }, 'NAI V5 Curated (精粹版)'),
               h('option', { value: 'nai-diffusion-5-full-medium' }, 'NAI V5 Medium (轻量快出)'),
               h('option', { value: 'nai-diffusion-4-5-full' }, 'NAI V4.5 Full')
             ),
@@ -8063,7 +11837,7 @@ window.__ModuleLoader__.load({
           )
         ),
 
-        // DSH Bridge Controls (Cleanly housed inside Settings tab!)
+        // DSH Bridge Controls (Clear split between One-Shot Evolution & Global Persistent Lock)
         h('div', { className: 'nai5-card', style: { flex: 'none' } },
           h('div', { className: 'nai5-label-bar' },
             h('span', { className: 'nai5-label-title' },
@@ -8073,8 +11847,33 @@ window.__ModuleLoader__.load({
             h('button', {
               type: 'button',
               className: `nai5-btn xs ${bridgeLocks.enabled ? 'primary' : ''}`,
+              title: '全局常驻锁：开启后对话中每次 AI 生图都将持续锁定右侧所选参数，适合长篇固定画风连载',
               onClick: () => toggleBridgeLock('enabled')
-            }, bridgeLocks.enabled ? '🔗 硬件锁已开启' : '🔓 硬件锁已关闭')
+            }, bridgeLocks.enabled ? '🔗 全局常驻锁：开' : '🔓 全局常驻锁：关')
+          ),
+          h('div', { style: { fontSize: '10.5px', lineHeight: 1.5, color: 'var(--fx-text-muted)' } },
+            '「💬 单次送入对话」仅锁定下一轮演进的画风与画幅并在出图后自动释放，不会影响后续全新创作；仅在需全程强制锁定参数时才开启「全局常驻锁」。'
+          ),
+          ephemeralActive && h('div', {
+            style: {
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              padding: '6px 9px',
+              borderRadius: '8px',
+              background: 'rgba(214, 182, 124, 0.14)',
+              border: '1px solid var(--fx-border-gold)'
+            }
+          },
+            h('span', { style: { fontSize: '11px', fontWeight: 600, color: 'var(--fx-text-primary)' } },
+              '⏳ 单次演进待命中（下轮生图后自动释放）'
+            ),
+            clearEphemeralLock && h('button', {
+              type: 'button',
+              className: 'nai5-btn xs',
+              onClick: clearEphemeralLock
+            }, '取消待命')
           ),
           bridgeLocks.enabled && h('div', { style: { display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' } },
             h('span', {
@@ -8104,7 +11903,7 @@ window.__ModuleLoader__.load({
               onClick: () => toggleBridgeLock('lockRatingUc')
             }, bridgeLocks.lockRatingUc ? '✓ 锁负向UC' : '锁负向UC')
           ),
-          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '4px' } },
+          h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '2px' } },
             h('span', {
               className: `nai5-lock-chip ${autoMirrorAgent ? 'active' : ''}`,
               onClick: () => setAutoMirrorAgent(m => !m)
@@ -8112,23 +11911,43 @@ window.__ModuleLoader__.load({
             h('button', {
               type: 'button',
               className: 'nai5-btn primary xs',
+              title: '以单次演进形式推送当前配方，本轮出图后自动释放锁',
               onClick: () => sendToChatComposer(null)
-            }, '💬 推送当前配方至对话')
+            }, '💬 单次送入对话')
           )
         )
       );
 
       // ---------- Main Split Return: Left Inspector + Resizer + Right Hero Stage ----------
+      const showEditorPane = !isMobileViewport || mobilePane === 'editor';
+      const showStagePane = !isMobileViewport || mobilePane === 'stage';
+
       return h('div', {
         ref: workbenchBodyRef,
-        className: 'nai5-workbench-body',
+        className: `nai5-workbench-body ${isMobileViewport ? 'is-mobile' : ''}`,
         onDragOver: handleDragOverImage,
         onDrop: handleDropImage
       },
+        isMobileViewport && h('div', { className: 'nai5-mobile-wb-switch' },
+          h('button', {
+            type: 'button',
+            className: `nai5-mobile-wb-btn ${mobilePane === 'editor' ? 'active' : ''}`,
+            onClick: () => setMobilePane('editor')
+          }, '✏ 编织与参数'),
+          h('button', {
+            type: 'button',
+            className: `nai5-mobile-wb-btn ${mobilePane === 'stage' ? 'active' : ''}`,
+            onClick: () => setMobilePane('stage')
+          },
+            '🖼 预览画布',
+            (isBusyAny || latestImage) && h('span', { className: 'nai5-tab-dot' })
+          )
+        ),
+
         // LEFT COLUMN: 3-Layer Creation Inspector
-        h('aside', {
+        showEditorPane && h('aside', {
           className: 'nai5-inspector',
-          style: { width: `${mainColSplitX}%`, flex: 'none' }
+          style: isMobileViewport ? { width: '100%', flex: 1 } : { width: `${mainColSplitX}%`, flex: 'none' }
         },
           // Layer 1: Pinned Sub-Tab Bar
           h('div', { className: 'nai5-inspector-tabs' },
@@ -8206,6 +12025,7 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'nai5-btn primary nai5-generate-cta',
               disabled: isGenerating,
+              title: '快捷键：在提示词框内按 Ctrl + Enter',
               onClick: handleGenerate
             },
               h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '7px' } },
@@ -8218,18 +12038,21 @@ window.__ModuleLoader__.load({
                         ? '立即图生图 (Img2Img)'
                         : (batchCount > 1 ? `立即连续生成 ${batchCount} 张` : '立即生成图像'))
               ),
-              h('span', {
-                className: `nai5-cta-cost ${costInfo.free ? 'free' : ''}`
-              }, costInfo.label)
+              h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } },
+                !isMobileViewport && !isGenerating && h('span', { className: 'nai5-cta-kbd' }, 'Ctrl+↵'),
+                h('span', {
+                  className: `nai5-cta-cost ${costInfo.free ? 'free' : ''}`
+                }, costInfo.label)
+              )
             )
           )
         ),
 
         // SPLITTER
-        h('div', {
+        !isMobileViewport && h('div', {
           className: 'nai5-main-col-splitter',
-          title: '左右拖拽调节工作台分栏宽度（双击恢复 41:59）',
-          onDoubleClick: () => setMainColSplitX(41),
+          title: '左右拖拽调节工作台分栏宽度（双击恢复 44:56）',
+          onDoubleClick: () => setMainColSplitX(44),
           onMouseDown: (e) => {
             e.preventDefault();
             const bodyW = workbenchBodyRef.current ? workbenchBodyRef.current.clientWidth : 1160;
@@ -8244,7 +12067,7 @@ window.__ModuleLoader__.load({
         }),
 
         // RIGHT COLUMN: Expansive Hero Canvas Stage
-        h('main', { className: 'nai5-stage-col' },
+        showStagePane && h('main', { className: 'nai5-stage-col' },
           // Row 1: Top Mode HUD + Seed / Compare HUD
           h('div', { className: 'nai5-stage-hud' },
             h('div', { className: 'nai-seg-mini' },
@@ -8278,7 +12101,13 @@ window.__ModuleLoader__.load({
                       copyToClipboard(String(latestImage.seed || ''), `Seed: ${latestImage.seed}`);
                     }
                   }, `${latestImage.width || width}×${latestImage.height || height} · #${latestImage.seed}`)
-                : h('span', { className: 'nai-drop-hint' }, '📥 支持直接拖入 PNG 读取配方')
+                : h('span', { className: 'nai-drop-hint' }, '📥 支持直接拖入 PNG 读取配方'),
+              history.length > 0 && h('button', {
+                type: 'button',
+                className: `nai5-btn xs ${showFilmstrip ? 'is-subtle-active' : ''}`,
+                title: showFilmstrip ? '收起底部历史缩略图以获得更大画布视野' : '展开近期生成缩略图',
+                onClick: () => setShowFilmstrip(v => !v)
+              }, `🎞 ${Math.min(16, history.length)}`)
             )
           ),
 
@@ -8409,15 +12238,17 @@ window.__ModuleLoader__.load({
             }
           }),
 
-          // Row 5: Collapsible Bottom Filmstrip
-          history.length > 0 && h('div', { className: 'nai5-filmstrip-wrap' },
-            h('button', {
-              type: 'button',
-              className: 'nai5-film-toggle',
-              title: showFilmstrip ? '收起底部历史缩略图以获得最大画布视野' : '展开最近生成历史',
-              onClick: () => setShowFilmstrip(v => !v)
-            }, showFilmstrip ? '▾' : `▸ 近期 (${Math.min(16, history.length)})`),
-            showFilmstrip && h('div', { className: 'nai5-filmstrip' },
+          // Row 5: Sleek Collapsible Bottom Filmstrip (toggled via Stage HUD pill)
+          history.length > 0 && showFilmstrip && h('div', { className: 'nai5-filmstrip-wrap' },
+            h('div', {
+              className: 'nai5-filmstrip',
+              style: { flex: 1 },
+              onWheel: (e) => {
+                if (e.deltaY && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                  e.currentTarget.scrollLeft += e.deltaY;
+                }
+              }
+            },
               history.slice(0, 16).map((item, i) => {
                 const p = item.source_path || item.filePath;
                 const isCur = latestImage && (latestImage.source_path || latestImage.filePath) === p;
@@ -8654,9 +12485,10 @@ window.__ModuleLoader__.load({
       // Compute virtualized natural-aspect masonry geometry
       const masonryLayout = React.useMemo(() => {
         if (galleryLayout !== 'masonry') return null;
+        const isNarrow = hostWidth <= 520;
         const minCardW = gridDensity === 'large' ? 235 : (gridDensity === 'compact' ? 142 : 184);
-        const gap = gridDensity === 'large' ? 16 : (gridDensity === 'compact' ? 10 : 13);
-        const cols = Math.max(2, Math.floor((hostWidth + gap) / (minCardW + gap)));
+        const gap = isNarrow ? 8 : (gridDensity === 'large' ? 16 : (gridDensity === 'compact' ? 10 : 13));
+        const cols = isNarrow ? 2 : Math.max(2, Math.floor((hostWidth + gap) / (minCardW + gap)));
         const colW = Math.max(110, (hostWidth - gap * (cols - 1)) / cols);
         const colHeights = new Array(cols).fill(0);
         const footerH = 36;
@@ -8725,7 +12557,7 @@ window.__ModuleLoader__.load({
             }, expandChars ? '收起角色 ▴' : `展开全部 (${galleryMeta.characters.length}) ▾`)
           ),
           // Secondary Filter Row + Layout Mode Switch
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
+          h('div', { className: 'nai5-gallery-filters-row', style: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
             h('select', {
               className: 'nai5-select',
               style: { width: '140px', padding: '5px 8px', fontSize: '11.5px' },
@@ -9264,137 +13096,224 @@ window.__ModuleLoader__.load({
       onSendToImg2Img,
       onSendToInpaint,
       copyFullParams,
+      copyToClipboard,
       copyImageToClipboard,
       handleRevealInExplorer,
-      handleDeleteImage
+      handleDeleteImage,
+      isMobileViewport = false
     }) {
+      const touchStartRef = useRef(null);
+      const ctxMenuRef = useRef(null);
+      const toolsAnchorRef = useRef(null);
+      const [ctxMenu, setCtxMenu] = useState(null);
+      const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+
+      const imgPath = activeItem ? (activeItem.source_path || activeItem.filePath || '') : '';
+
+      useEffect(() => {
+        setCtxMenu(null);
+        setToolsMenuOpen(false);
+      }, [imgPath]);
+
+      useEffect(() => {
+        if (!ctxMenu && !toolsMenuOpen) return undefined;
+        const onDown = (e) => {
+          if (ctxMenuRef.current && ctxMenuRef.current.contains(e.target)) return;
+          if (toolsAnchorRef.current && toolsAnchorRef.current.contains(e.target)) return;
+          setCtxMenu(null);
+          setToolsMenuOpen(false);
+        };
+        document.addEventListener('mousedown', onDown);
+        return () => document.removeEventListener('mousedown', onDown);
+      }, [ctxMenu, toolsMenuOpen]);
+
+      useEffect(() => {
+        if (!activeItem) return undefined;
+        const onCaptureKeyDown = (e) => {
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+          if (e.key === 'Escape' && (ctxMenu || toolsMenuOpen)) {
+            e.preventDefault();
+            e.stopPropagation();
+            setCtxMenu(null);
+            setToolsMenuOpen(false);
+            return;
+          }
+          if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) {
+            const sel = typeof window !== 'undefined' && window.getSelection ? String(window.getSelection() || '') : '';
+            if (!sel && imgPath && copyImageToClipboard) {
+              e.preventDefault();
+              copyImageToClipboard(imgPath);
+            }
+          }
+        };
+        window.addEventListener('keydown', onCaptureKeyDown, true);
+        return () => window.removeEventListener('keydown', onCaptureKeyDown, true);
+      }, [activeItem, ctxMenu, toolsMenuOpen, imgPath, copyImageToClipboard]);
+
       if (!activeItem) return null;
-      const imgPath = activeItem.source_path || activeItem.filePath || '';
+
+      const clampContextCoords = (rawX, rawY) => {
+        const menuW = 248;
+        const menuH = 440;
+        const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+        const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+        return {
+          x: Math.max(12, Math.min(vw - menuW - 12, rawX)),
+          y: Math.max(46, Math.min(vh - menuH - 12, rawY))
+        };
+      };
+
+      const openContextMenu = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setToolsMenuOpen(false);
+        setCtxMenu(clampContextCoords(e.clientX, e.clientY));
+      };
+
+      const runCtxAction = (fn) => {
+        setCtxMenu(null);
+        setToolsMenuOpen(false);
+        if (typeof fn === 'function') fn();
+      };
+
+      const copyTextSafe = (val, label) => {
+        if (copyToClipboard) {
+          copyToClipboard(val, label);
+        } else if (typeof navigator !== 'undefined' && navigator.clipboard && val !== undefined && val !== null) {
+          navigator.clipboard.writeText(String(val));
+        }
+      };
+
+      const isPortrait = (Number(activeItem.width) || 832) <= (Number(activeItem.height) || 1216);
 
       return h('div', {
         ref: lightboxRef,
-        className: 'nai5-lightbox-overlay nai5-theme-dark',
+        className: `nai5-lightbox-overlay nai5-theme-dark ${isMobileViewport ? 'is-mobile' : ''}`,
         tabIndex: -1,
-        onClick: (e) => { if (e.target === e.currentTarget) closeLightbox(); }
+        onClick: (e) => {
+          if (e.target === e.currentTarget) {
+            if (ctxMenu || toolsMenuOpen) {
+              setCtxMenu(null);
+              setToolsMenuOpen(false);
+            } else {
+              closeLightbox();
+            }
+          }
+        }
       },
+        // Floating Detached Top Liquid Glass Islands
         h('div', {
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '10px 18px',
-            background: 'rgba(8, 15, 23, 0.94)',
-            borderBottom: '1px solid rgba(214, 182, 124, 0.20)'
-          },
+          className: 'nai5-lightbox-topbar',
           onClick: e => e.stopPropagation()
         },
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-            previewIndex !== null && h('span', {
-              style: {
-                fontSize: '11px',
-                fontWeight: 600,
-                color: '#F3D299',
-                background: 'rgba(200, 35, 55, 0.24)',
-                border: '1px solid rgba(214, 182, 124, 0.45)',
-                padding: '2px 9px',
-                borderRadius: '999px'
-              }
-            }, `${previewIndex + 1} / ${displayedRecords.length}`),
-            h('strong', { style: { fontSize: '13.5px', color: '#ffffff' } }, activeItem.character || 'NovelAI 图像'),
-            h('span', { style: { fontSize: '11.5px', color: '#cbd5e1', fontFamily: 'monospace' } },
-              `${activeItem.width || 832} × ${activeItem.height || 1216} · ${activeItem.steps || 28} steps · CFG ${activeItem.cfg || 5.5}`
-            )
+          h('div', { className: 'nai5-lb-island nai5-lb-identity' },
+            previewIndex !== null && h('span', { className: 'nai5-lb-counter' }, `${previewIndex + 1} / ${displayedRecords.length}`),
+            h('strong', { className: 'nai5-lb-title' }, activeItem.character || 'NovelAI 图像'),
+            h('span', { className: 'nai5-lb-specs nai5-mobile-hide' },
+              `${activeItem.width || 832}×${activeItem.height || 1216} · ${activeItem.steps || 28}s · CFG ${activeItem.cfg || 5.5}`
+            ),
+            activeItem.seed !== undefined && activeItem.seed !== null && h('button', {
+              type: 'button',
+              className: 'nai5-lb-seed-chip nai5-mobile-hide',
+              title: '点击复制 Seed',
+              onClick: () => copyTextSafe(String(activeItem.seed || ''), `Seed: ${activeItem.seed}`)
+            }, `#${activeItem.seed}`)
           ),
-          h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
+          h('div', { className: 'nai5-lb-island nai5-lb-controls' },
             h('button', {
               type: 'button',
-              className: 'nai5-btn xs',
-              title: '缩小画面',
+              className: 'nai5-lb-icon-btn',
+              title: '缩小画面 (-)',
               onClick: () => setZoomScale(z => Math.max(0.15, Number((z * 0.8).toFixed(2))))
-            }, '−'),
-            h('span', {
-              style: {
-                fontSize: '11.5px',
-                fontWeight: 600,
-                color: '#f8fafc',
-                minWidth: '52px',
-                textAlign: 'center',
-                cursor: 'pointer',
-                padding: '3px 6px',
-                borderRadius: '6px',
-                background: 'rgba(255,255,255,0.08)',
-                border: '1px solid rgba(255,255,255,0.16)'
-              },
-              title: '点击重置为 100% 视图',
+            }, h(Icon, { name: 'minus', size: 13 })),
+            h('button', {
+              type: 'button',
+              className: 'nai5-lb-zoom-readout',
+              title: '点击重置为适应窗口 (100% · 快捷键 0)',
               onClick: resetZoom
             }, `${Math.round(zoomScale * 100)}%`),
             h('button', {
               type: 'button',
-              className: 'nai5-btn xs',
-              title: '放大画面',
+              className: 'nai5-lb-icon-btn',
+              title: '放大画面 (+)',
               onClick: () => setZoomScale(z => Math.min(8, Number((z * 1.25).toFixed(2))))
-            }, '+'),
+            }, h(Icon, { name: 'plus', size: 13 })),
+            h('span', { className: 'nai5-lb-divider' }),
             h('button', {
               type: 'button',
-              className: 'nai5-btn xs',
-              title: '重置缩放与平移 (1:1)',
-              onClick: resetZoom
-            }, '适应窗口'),
-            h('button', {
-              type: 'button',
-              className: 'nai5-btn xs',
-              title: '切换浏览器全屏 (F)',
+              className: 'nai5-lb-icon-btn nai5-mobile-hide',
+              title: isFullscreen ? '退出全屏 (F)' : '沉浸全屏 (F)',
               onClick: toggleFullscreen
-            }, h(Icon, { name: 'maximize', size: 12 }), isFullscreen ? '退出全屏' : '全屏'),
+            }, h(Icon, { name: isFullscreen ? 'minimize' : 'maximize', size: 13 })),
             h('button', {
               type: 'button',
-              className: `nai5-btn xs ${showInspector ? 'primary' : ''}`,
+              className: `nai5-lb-icon-btn ${showInspector ? 'is-active' : ''}`,
+              title: isMobileViewport ? '查看参数详情' : '切换参数元数据面板 (I)',
               onClick: () => setShowInspector(s => !s)
-            },
-              h(Icon, { name: 'info', size: 12 }), '参数详情 (I)'
-            ),
+            }, h(Icon, { name: 'info', size: 13 })),
             h('button', {
               type: 'button',
-              className: 'nai5-btn danger xs',
+              className: 'nai5-lb-icon-btn is-danger',
+              title: '关闭暗房预览 (Esc)',
               onClick: closeLightbox
-            },
-              h(Icon, { name: 'close', size: 13 }), '关闭 (Esc)'
-            )
+            }, h(Icon, { name: 'close', size: 14 }))
           )
         ),
 
+        // Full-Viewport Darkroom Cinema Canvas
         h('div', {
-          style: {
-            flex: 1,
-            position: 'relative',
-            overflow: 'hidden',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: isPanning ? 'grabbing' : 'grab'
+          className: 'nai5-lightbox-canvas',
+          style: { cursor: isPanning ? 'grabbing' : 'grab' },
+          onWheel: (e) => {
+            if (ctxMenu) setCtxMenu(null);
+            handleWheel(e);
           },
-          onWheel: handleWheel,
-          onMouseDown: handleMouseDown,
-          onClick: e => e.stopPropagation()
+          onMouseDown: (e) => {
+            if (e.button === 2) return;
+            handleMouseDown(e);
+          },
+          onContextMenu: openContextMenu,
+          onTouchStart: (e) => {
+            if (e.touches && e.touches.length === 1 && zoomScale <= 1.05) {
+              touchStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            } else {
+              touchStartRef.current = null;
+            }
+          },
+          onTouchEnd: (e) => {
+            const start = touchStartRef.current;
+            touchStartRef.current = null;
+            if (!start || !e.changedTouches || !e.changedTouches[0]) return;
+            const dx = e.changedTouches[0].clientX - start.x;
+            const dy = e.changedTouches[0].clientY - start.y;
+            if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4 && previewIndex !== null && displayedRecords.length > 1) {
+              if (dx < 0) handleNext();
+              else handlePrev();
+            }
+          },
+          onClick: (e) => {
+            e.stopPropagation();
+            if (ctxMenu || toolsMenuOpen) {
+              setCtxMenu(null);
+              setToolsMenuOpen(false);
+            }
+          }
         },
           previewIndex !== null && displayedRecords.length > 1 && h('button', {
             type: 'button',
             className: 'nai5-lightbox-nav-arrow prev',
             title: '上一张 (←)',
             onClick: (e) => { e.stopPropagation(); handlePrev(); }
-          }, h(Icon, { name: 'chevronLeft', size: 22 })),
+          }, h(Icon, { name: 'chevronLeft', size: 20 })),
 
           h('div', {
+            className: 'nai5-lb-stage-frame',
             style: {
-              position: 'relative',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
               aspectRatio: `${activeItem.width || 832} / ${activeItem.height || 1216}`,
-              height: (Number(activeItem.width) || 832) > (Number(activeItem.height) || 1216) ? 'auto' : 'min(82vh, 1180px)',
-              width: (Number(activeItem.width) || 832) > (Number(activeItem.height) || 1216) ? 'min(82vw, 1360px)' : 'auto',
-              maxHeight: '82vh',
-              maxWidth: '84vw',
+              height: isPortrait ? 'min(84vh, 1220px)' : 'auto',
+              width: isPortrait ? 'auto' : 'min(86vw, 1440px)',
+              maxHeight: '84vh',
+              maxWidth: '86vw',
               transform: `translate(${panOffset.x}px, ${panOffset.y}px) scale(${zoomScale})`,
               transition: isPanning ? 'none' : 'transform 0.05s ease-out'
             }
@@ -9402,57 +13321,28 @@ window.__ModuleLoader__.load({
             h('img', {
               key: 'thumb_' + imgPath,
               src: getImageUrl(imgPath, true),
+              className: 'nai5-lb-img-thumb',
               style: {
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                borderRadius: '8px',
-                boxShadow: '0 24px 64px rgba(0,0,0,0.85)',
                 filter: fullLoaded ? 'none' : 'blur(1.5px)',
-                opacity: fullLoaded ? 0 : 1,
-                transition: 'opacity 0.22s ease-out',
-                display: 'block'
+                opacity: fullLoaded ? 0 : 1
               },
               draggable: false
             }),
             h('img', {
               key: 'full_' + imgPath,
               src: getImageUrl(imgPath, false),
+              className: 'nai5-lb-img-full',
               style: {
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                objectFit: 'contain',
-                borderRadius: '8px',
-                boxShadow: fullLoaded ? '0 24px 64px rgba(0,0,0,0.85)' : 'none',
-                opacity: fullLoaded ? 1 : 0,
-                transition: 'opacity 0.2s ease-out',
-                display: 'block'
+                boxShadow: fullLoaded ? '0 28px 72px rgba(0, 0, 0, 0.86)' : 'none',
+                opacity: fullLoaded ? 1 : 0
               },
               draggable: false,
               decoding: 'async',
               onLoad: () => setFullLoaded(true),
               onDoubleClick: () => (zoomScale > 1.1 ? resetZoom() : setZoomScale(2.0))
             }),
-            !fullLoaded && h('div', {
-              style: {
-                position: 'absolute',
-                bottom: '12px',
-                right: '12px',
-                padding: '3px 8px',
-                borderRadius: '6px',
-                background: 'rgba(0,0,0,0.65)',
-                border: '1px solid rgba(255,255,255,0.15)',
-                color: 'var(--fx-text-primary)',
-                fontSize: '10.5px',
-                pointerEvents: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px'
-              }
-            },
-              h(Icon, { name: 'sparkles', size: 10, style: { color: 'var(--fx-crimson-soft)' } }),
+            !fullLoaded && h('div', { className: 'nai5-lb-loading-badge' },
+              h(Icon, { name: 'sparkles', size: 11, style: { color: 'var(--fx-crimson-soft)' } }),
               '高清原图载入中...'
             )
           ),
@@ -9462,130 +13352,301 @@ window.__ModuleLoader__.load({
             className: 'nai5-lightbox-nav-arrow next',
             title: '下一张 (→)',
             onClick: (e) => { e.stopPropagation(); handleNext(); }
-          }, h(Icon, { name: 'chevronRight', size: 22 })),
+          }, h(Icon, { name: 'chevronRight', size: 20 })),
 
+          // Floating Liquid Glass Metadata Inspector Card
           showInspector && h('div', {
-            style: {
-              position: 'absolute',
-              top: 0,
-              right: 0,
-              bottom: 0,
-              width: '360px',
-              background: 'rgba(9, 17, 26, 0.96)',
-              borderLeft: '1px solid rgba(214, 182, 124, 0.20)',
-              padding: '16px',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-              zIndex: 20,
-              color: '#EFF5FA'
-            },
+            className: 'nai5-lightbox-inspector',
             onClick: e => e.stopPropagation()
           },
-            h('strong', { style: { fontSize: '13px', color: '#F3D299' } }, '完整画面生成元数据'),
-            h('div', { style: { fontSize: '11px', color: '#BAC9D8', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' } },
-              h('span', null, `尺寸: ${activeItem.width || 832}×${activeItem.height || 1216}`),
-              h('span', null, `步数: ${activeItem.steps || 28}`),
-              h('span', null, `CFG: ${activeItem.cfg || 5.5}`),
-              h('span', null, `Seed: ${activeItem.seed}`),
-              h('span', null, `采样: ${activeItem.sampler || 'k_euler_ancestral'}`),
-              h('span', null, `分框: ${(activeItem.characterPrompts || []).length} 个`)
+            h('div', { className: 'nai5-lb-insp-head' },
+              h('strong', null, '画面生成元数据'),
+              h('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '5px' } },
+                h('button', {
+                  type: 'button',
+                  className: 'nai5-btn xs',
+                  onClick: () => copyFullParams(activeItem)
+                }, h(Icon, { name: 'code', size: 11 }), '复制 JSON'),
+                h('button', {
+                  type: 'button',
+                  className: 'nai5-btn xs',
+                  onClick: () => setShowInspector(false)
+                }, h(Icon, { name: 'close', size: 12 }))
+              )
             ),
-            h('div', { className: 'nai5-card', style: { padding: '8px', background: 'rgba(13, 24, 36, 0.86)', borderColor: 'rgba(214, 182, 124, 0.16)' } },
-              h('span', { style: { fontSize: '10.5px', color: '#E86A7D', fontWeight: 600 } }, '正向提示词'),
-              h('div', { style: { fontSize: '11px', fontFamily: 'monospace', color: '#EFF5FA', maxHeight: '140px', overflowY: 'auto' } }, activeItem.prompt)
+            h('div', { className: 'nai5-lb-meta-grid' },
+              h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, '尺寸'), h('strong', null, `${activeItem.width || 832}×${activeItem.height || 1216}`)),
+              h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, '步数'), h('strong', null, String(activeItem.steps || 28))),
+              h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, 'CFG'), h('strong', null, String(activeItem.cfg || 5.5))),
+              h('div', {
+                className: 'nai5-lb-meta-cell is-clickable',
+                title: '点击复制 Seed',
+                onClick: () => copyTextSafe(String(activeItem.seed || ''), `Seed: ${activeItem.seed}`)
+              }, h('span', null, 'Seed'), h('strong', { style: { color: '#f3d299' } }, `#${activeItem.seed}`)),
+              h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, '采样器'), h('strong', null, activeItem.sampler || 'k_euler_ancestral')),
+              h('div', { className: 'nai5-lb-meta-cell' }, h('span', null, '多角色框'), h('strong', null, `${(activeItem.characterPrompts || []).length} 个`))
             ),
-            activeItem.uc && h('div', { className: 'nai5-card', style: { padding: '8px', background: 'rgba(13, 24, 36, 0.86)', borderColor: 'rgba(214, 182, 124, 0.16)' } },
-              h('span', { style: { fontSize: '10.5px', color: '#6CC7FF', fontWeight: 600 } }, '负向排他词 (UC)'),
-              h('div', { style: { fontSize: '11px', fontFamily: 'monospace', color: '#CBD5E1', maxHeight: '90px', overflowY: 'auto' } }, activeItem.uc)
+            h('div', { className: 'nai5-lb-insp-section' },
+              h('div', { className: 'nai5-lb-insp-sec-head' },
+                h('span', { style: { color: '#e86a7d' } }, '正向提示词'),
+                h('button', {
+                  type: 'button',
+                  className: 'nai5-btn xs',
+                  onClick: () => copyTextSafe(activeItem.prompt || '', '正向提示词')
+                }, h(Icon, { name: 'copy', size: 10 }), '复制')
+              ),
+              h('div', { className: 'nai5-lb-insp-code' }, activeItem.prompt || '（无）')
             ),
-            activeItem.stylePrompt && h('div', { className: 'nai5-card', style: { padding: '8px', background: 'rgba(13, 24, 36, 0.86)', borderColor: 'rgba(214, 182, 124, 0.16)' } },
-              h('span', { style: { fontSize: '10.5px', color: '#F3D299', fontWeight: 600 } }, '画师风格串'),
-              h('div', { style: { fontSize: '11px', fontFamily: 'monospace', color: '#CBD5E1', maxHeight: '90px', overflowY: 'auto' } }, activeItem.stylePrompt)
+            activeItem.uc && h('div', { className: 'nai5-lb-insp-section' },
+              h('div', { className: 'nai5-lb-insp-sec-head' },
+                h('span', { style: { color: '#6cc7ff' } }, '负向排他词 (UC)'),
+                h('button', {
+                  type: 'button',
+                  className: 'nai5-btn xs',
+                  onClick: () => copyTextSafe(activeItem.uc, '负向排他词')
+                }, h(Icon, { name: 'copy', size: 10 }), '复制')
+              ),
+              h('div', { className: 'nai5-lb-insp-code' }, activeItem.uc)
+            ),
+            activeItem.stylePrompt && h('div', { className: 'nai5-lb-insp-section' },
+              h('div', { className: 'nai5-lb-insp-sec-head' },
+                h('span', { style: { color: '#f3d299' } }, '画师风格串'),
+                h('button', {
+                  type: 'button',
+                  className: 'nai5-btn xs',
+                  onClick: () => copyTextSafe(activeItem.stylePrompt, '画师风格串')
+                }, h(Icon, { name: 'copy', size: 10 }), '复制')
+              ),
+              h('div', { className: 'nai5-lb-insp-code' }, activeItem.stylePrompt)
             )
           )
         ),
 
+        // Floating Centered Liquid Glass Command Dock
         h('div', {
-          style: {
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '10px 18px',
-            background: 'rgba(8, 15, 23, 0.94)',
-            borderTop: '1px solid rgba(214, 182, 124, 0.20)'
-          },
+          className: 'nai5-lightbox-bottombar',
           onClick: e => e.stopPropagation()
         },
-          h('span', { style: { fontSize: '11.5px', color: '#BAC9D8' } }, '滚轮无级缩放 · 按住左键平移 · 双击放大 · 键盘 ← / → 切换图像'),
-          h('div', {
-            style: {
-              display: 'flex',
-              gap: '7px',
-              flexWrap: 'nowrap',
-              overflowX: 'auto',
-              alignItems: 'center',
-              maxWidth: '78%'
-            }
-          },
-            h('span', {
-              className: 'nai5-btn',
-              style: { cursor: 'grab' },
-              draggable: true,
-              onDragStart: (e) => handleDragStart(e, activeItem)
-            }, h(Icon, { name: 'external', size: 12 }), '拖入 QQ / 微信'),
-            h('button', { type: 'button', className: 'nai5-btn primary', onClick: () => sendToChatComposer(activeItem) },
-              '💬 送入对话继续演进'
+          h('div', { className: 'nai5-lb-dock' },
+            h('div', { className: 'nai5-lb-dock-group' },
+              h('button', {
+                type: 'button',
+                className: 'nai5-btn primary xs',
+                title: '将此图配方与底模送入 DSH 对话继续演进',
+                onClick: () => sendToChatComposer(activeItem)
+              }, '💬 送入对话'),
+              h('button', {
+                type: 'button',
+                className: 'nai5-btn xs',
+                title: '复制原图到剪贴板 (Ctrl+C / 右键菜单)',
+                onClick: () => copyImageToClipboard(imgPath)
+              }, h(Icon, { name: 'copy', size: 12 }), '复制图片'),
+              h('span', {
+                className: 'nai5-btn xs nai5-mobile-hide',
+                style: { cursor: 'grab' },
+                title: '按住可直接拖出原图',
+                draggable: true,
+                onDragStart: (e) => handleDragStart(e, activeItem)
+              }, h(Icon, { name: 'external', size: 12 }), '拖出')
             ),
-            onToggleFavorite && h('button', {
-              type: 'button',
-              className: `nai5-btn ${activeItem.isFavorite ? 'primary' : ''}`,
-              onClick: () => onToggleFavorite(imgPath)
-            }, activeItem.isFavorite ? '★ 已收藏' : '☆ 收藏'),
-            onSetAsBackdrop && h('button', {
-              type: 'button',
-              className: 'nai5-btn',
-              onClick: () => onSetAsBackdrop(activeItem)
-            }, h(Icon, { name: 'image', size: 12 }), '设为画卷'),
-            onUpscale && h('button', {
-              type: 'button',
-              className: 'nai5-btn',
-              onClick: () => onUpscale(activeItem, 2)
-            }, '2× 超分'),
-            onDirector && h('button', {
-              type: 'button',
-              className: 'nai5-btn',
-              onClick: () => onDirector(activeItem, { tool: 'bg-removal', defry: 0 })
-            }, '一键去背景'),
-            onSendToImg2Img && h('button', {
-              type: 'button',
-              className: 'nai5-btn',
-              onClick: () => onSendToImg2Img(activeItem)
-            }, '送入图生图'),
-            onSendToInpaint && h('button', {
-              type: 'button',
-              className: 'nai5-btn',
-              onClick: () => onSendToInpaint(activeItem)
-            }, '局部重绘'),
-            h('button', { type: 'button', className: 'nai5-btn', onClick: () => handleForkToWorkbench(activeItem) },
-              h(Icon, { name: 'zap', size: 12 }), '接管至工作台 (Fork)'
+            h('span', { className: 'nai5-lb-divider' }),
+            h('div', { className: 'nai5-lb-dock-group' },
+              h('button', {
+                type: 'button',
+                className: 'nai5-btn xs',
+                title: '接管完整提示词与参数至工作台',
+                onClick: () => handleForkToWorkbench(activeItem)
+              }, h(Icon, { name: 'zap', size: 11 }), '回灌'),
+              onSendToImg2Img && h('button', {
+                type: 'button',
+                className: 'nai5-btn xs',
+                onClick: () => onSendToImg2Img(activeItem)
+              }, '图生图'),
+              onSendToInpaint && h('button', {
+                type: 'button',
+                className: 'nai5-btn xs',
+                onClick: () => onSendToInpaint(activeItem)
+              }, '重绘'),
+              h('div', { ref: toolsAnchorRef, className: 'nai5-lb-pop-anchor' },
+                h('button', {
+                  type: 'button',
+                  className: `nai5-btn xs ${toolsMenuOpen ? 'primary' : ''}`,
+                  onClick: () => {
+                    setCtxMenu(null);
+                    setToolsMenuOpen(v => !v);
+                  }
+                }, '✨ 处理 ▾'),
+                toolsMenuOpen && h('div', { className: 'nai5-lb-popover' },
+                  onUpscale && h('button', {
+                    type: 'button',
+                    className: 'nai5-lb-ctx-item',
+                    onClick: () => runCtxAction(() => onUpscale(activeItem, 2))
+                  }, h(Icon, { name: 'sparkles', size: 13 }), h('span', null, '2× 无损超分')),
+                  onUpscale && h('button', {
+                    type: 'button',
+                    className: 'nai5-lb-ctx-item',
+                    onClick: () => runCtxAction(() => onUpscale(activeItem, 4))
+                  }, h(Icon, { name: 'sparkles', size: 13 }), h('span', null, '4× 极清输出')),
+                  onDirector && h('button', {
+                    type: 'button',
+                    className: 'nai5-lb-ctx-item',
+                    onClick: () => runCtxAction(() => onDirector(activeItem, { tool: 'bg-removal', defry: 0 }))
+                  }, h(Icon, { name: 'wand', size: 13 }), h('span', null, '一键去背景')),
+                  onDirector && h('button', {
+                    type: 'button',
+                    className: 'nai5-lb-ctx-item',
+                    onClick: () => runCtxAction(() => onDirector(activeItem, { tool: 'lineart', defry: 0 }))
+                  }, h(Icon, { name: 'wand', size: 13 }), h('span', null, '提取线稿')),
+                  onSetAsBackdrop && h('button', {
+                    type: 'button',
+                    className: 'nai5-lb-ctx-item',
+                    onClick: () => runCtxAction(() => onSetAsBackdrop(activeItem))
+                  }, h(Icon, { name: 'image', size: 13 }), h('span', null, '设为工坊背景画卷')),
+                  h('div', { className: 'nai5-lb-ctx-sep' }),
+                  h('button', {
+                    type: 'button',
+                    className: 'nai5-lb-ctx-item',
+                    onClick: () => runCtxAction(() => copyFullParams(activeItem))
+                  }, h(Icon, { name: 'code', size: 13 }), h('span', null, '复制完整参数 JSON'))
+                )
+              )
             ),
-            h('button', { type: 'button', className: 'nai5-btn', onClick: () => copyFullParams(activeItem) },
-              h(Icon, { name: 'code', size: 12 }), '复制参数 JSON'
-            ),
-            h('button', { type: 'button', className: 'nai5-btn', onClick: () => copyImageToClipboard(imgPath) },
-              h(Icon, { name: 'copy', size: 12 }), '复制图片'
-            ),
-            h('button', { type: 'button', className: 'nai5-btn', onClick: () => handleRevealInExplorer(imgPath) },
-              h(Icon, { name: 'folder', size: 12 }), '本地定位'
-            ),
-            h('button', {
-              type: 'button',
-              className: 'nai5-btn danger',
-              onClick: () => handleDeleteImage(activeItem)
-            }, h(Icon, { name: 'trash', size: 12 }), '磁盘删除')
+            h('span', { className: 'nai5-lb-divider' }),
+            h('div', { className: 'nai5-lb-dock-group' },
+              onToggleFavorite && h('button', {
+                type: 'button',
+                className: `nai5-lb-icon-btn ${activeItem.isFavorite ? 'is-fav-active' : ''}`,
+                title: activeItem.isFavorite ? '取消收藏' : '加入收藏夹',
+                onClick: () => onToggleFavorite(imgPath)
+              }, activeItem.isFavorite ? '★' : '☆'),
+              h('button', {
+                type: 'button',
+                className: 'nai5-lb-icon-btn nai5-mobile-hide',
+                title: '在文件管理器中定位原图',
+                onClick: () => handleRevealInExplorer(imgPath)
+              }, h(Icon, { name: 'folder', size: 13 })),
+              h('button', {
+                type: 'button',
+                className: `nai5-lb-icon-btn ${ctxMenu ? 'is-active' : ''}`,
+                title: '更多操作与快捷复制（或直接在画面右键）',
+                onClick: (e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  setToolsMenuOpen(false);
+                  setCtxMenu(prev => (prev ? null : clampContextCoords(r.left - 180, r.top - 450)));
+                }
+              }, '⋯'),
+              h('button', {
+                type: 'button',
+                className: 'nai5-lb-icon-btn is-danger',
+                title: '从磁盘永久删除此图片',
+                onClick: () => handleDeleteImage(activeItem)
+              }, h(Icon, { name: 'trash', size: 13 }))
+            )
           )
+        ),
+
+        // Native-Feel Right-Click Liquid Glass Context Menu
+        ctxMenu && h('div', {
+          ref: ctxMenuRef,
+          className: 'nai5-lb-ctx-menu',
+          style: { left: `${ctxMenu.x}px`, top: `${ctxMenu.y}px` },
+          onClick: e => e.stopPropagation(),
+          onContextMenu: (e) => { e.preventDefault(); e.stopPropagation(); }
+        },
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => copyImageToClipboard(imgPath))
+          }, h(Icon, { name: 'copy', size: 13 }), h('span', null, '复制图片到剪贴板'), h('span', { className: 'nai5-lb-ctx-shortcut' }, 'Ctrl+C')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => copyTextSafe(activeItem.prompt || '', '正向提示词'))
+          }, h(Icon, { name: 'sparkles', size: 13 }), h('span', null, '复制正向提示词')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => copyTextSafe(String(activeItem.seed || ''), `Seed: ${activeItem.seed}`))
+          }, h(Icon, { name: 'dice', size: 13 }), h('span', null, '复制 Seed'), h('span', { className: 'nai5-lb-ctx-shortcut' }, `#${activeItem.seed}`)),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => copyFullParams(activeItem))
+          }, h(Icon, { name: 'code', size: 13 }), h('span', null, '复制完整参数 JSON')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => copyTextSafe(imgPath, '原图路径'))
+          }, h(Icon, { name: 'folder', size: 13 }), h('span', null, '复制原图文件路径')),
+
+          h('div', { className: 'nai5-lb-ctx-sep' }),
+
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => sendToChatComposer(activeItem))
+          }, h(Icon, { name: 'message', size: 13 }), h('span', null, '送入对话继续演进')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => handleForkToWorkbench(activeItem))
+          }, h(Icon, { name: 'zap', size: 13 }), h('span', null, '接管配方至工作台')),
+          onSendToImg2Img && h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => onSendToImg2Img(activeItem))
+          }, h(Icon, { name: 'image', size: 13 }), h('span', null, '送入图生图')),
+          onSendToInpaint && h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => onSendToInpaint(activeItem))
+          }, h(Icon, { name: 'wand', size: 13 }), h('span', null, '局部重绘 (Inpaint)')),
+
+          h('div', { className: 'nai5-lb-ctx-sep' }),
+
+          onUpscale && h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => onUpscale(activeItem, 2))
+          }, h(Icon, { name: 'sparkles', size: 13 }), h('span', null, '2× 无损超分')),
+          onDirector && h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => onDirector(activeItem, { tool: 'bg-removal', defry: 0 }))
+          }, h(Icon, { name: 'wand', size: 13 }), h('span', null, '一键去背景')),
+          onToggleFavorite && h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => onToggleFavorite(imgPath))
+          }, h('span', { style: { width: '13px', textAlign: 'center' } }, activeItem.isFavorite ? '★' : '☆'), h('span', null, activeItem.isFavorite ? '取消收藏' : '加入收藏夹')),
+          onSetAsBackdrop && h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => onSetAsBackdrop(activeItem))
+          }, h(Icon, { name: 'image', size: 13 }), h('span', null, '设为工坊背景画卷')),
+
+          h('div', { className: 'nai5-lb-ctx-sep' }),
+
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => (zoomScale > 1.05 ? resetZoom() : setZoomScale(2.0)))
+          }, h(Icon, { name: zoomScale > 1.05 ? 'minimize' : 'maximize', size: 13 }), h('span', null, zoomScale > 1.05 ? '重置为适应窗口 (100%)' : '放大至 200%')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => setShowInspector(s => !s))
+          }, h(Icon, { name: 'info', size: 13 }), h('span', null, showInspector ? '收起参数详情' : '查看参数详情'), h('span', { className: 'nai5-lb-ctx-shortcut' }, 'I')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item',
+            onClick: () => runCtxAction(() => handleRevealInExplorer(imgPath))
+          }, h(Icon, { name: 'folder', size: 13 }), h('span', null, '在文件管理器中定位')),
+          h('button', {
+            type: 'button',
+            className: 'nai5-lb-ctx-item is-danger',
+            onClick: () => runCtxAction(() => handleDeleteImage(activeItem))
+          }, h(Icon, { name: 'trash', size: 13 }), h('span', null, '删除磁盘原图'))
         )
       );
     }
@@ -9602,6 +13663,19 @@ window.__ModuleLoader__.load({
         setStudioConfig(prev => (prev ? { ...prev, hasWallpaper: has } : { hasWallpaper: has }));
       }, []);
       const scene = useStudioScene(isLightTheme, Boolean(studioConfig?.hasWallpaper), showToast, handleWallpaperStateChange);
+      const [hostThemeState, setHostThemeState] = useState(() => studioHostTheme.getState());
+      useEffect(() => studioHostTheme.subscribe(setHostThemeState), []);
+      useEffect(() => {
+        studioHostTheme.syncFromStudio({
+          bgUrl: scene.activeBgUrl,
+          bgGradient: scene.activeBgGradient,
+          bgPos: scene.activeBgPos,
+          sceneTitle: scene.activeTitle,
+          scenePref: scene.scenePref,
+          intensity: scene.bgIntensity,
+          isLight: isLightTheme
+        });
+      }, [scene.activeBgUrl, scene.activeBgGradient, scene.activeBgPos, scene.activeTitle, scene.scenePref, scene.bgIntensity, isLightTheme]);
       const [sceneMenuOpen, setSceneMenuOpen] = useState(false);
       const sceneMenuRef = useRef(null);
       const sceneUploadInputRef = useRef(null);
@@ -9665,7 +13739,7 @@ window.__ModuleLoader__.load({
       const [inpaintStrength, setInpaintStrength] = useState(0.7);
       const [colorCorrect, setColorCorrect] = useState(true);
 
-      const [refTab, setRefTab] = useState('vibe');
+      const [refTab, setRefTab] = useState('precise');
       const [vibeReferences, setVibeReferences] = useState([]);
       const [preciseReferences, setPreciseReferences] = useState([]);
       const [showRefPanel, setShowRefPanel] = useState(false);
@@ -9694,7 +13768,10 @@ window.__ModuleLoader__.load({
           ]);
           if (cfgRes && cfgRes.ok) {
             const cfgData = await cfgRes.json();
-            if (cfgData.ok) setStudioConfig(cfgData);
+            if (cfgData.ok) {
+              setStudioConfig(cfgData);
+              if (cfgData.hostTheme) studioHostTheme.applyServerDefaults(cfgData.hostTheme);
+            }
           }
           if (preRes && preRes.ok) {
             const preData = await preRes.json();
@@ -9959,13 +14036,23 @@ window.__ModuleLoader__.load({
         if (cleanPos) setPositivePrompt(cleanPos);
         if (item.uc) setNegativePrompt(item.uc);
         if (item.stylePrompt) setStylePrompt(item.stylePrompt);
-        if (item.width) setWidth(Number(item.width));
-        if (item.height) setHeight(Number(item.height));
+        if (item.width && item.height) {
+          const wn = Number(item.width);
+          const hn = Number(item.height);
+          setWidth(wn);
+          setHeight(hn);
+          const detected = detectAspectAndTier(wn, hn);
+          setAspectRatio(detected.aspectRatio);
+          setPixelTier(detected.pixelTier);
+        } else {
+          if (item.width) setWidth(Number(item.width));
+          if (item.height) setHeight(Number(item.height));
+        }
         if (item.steps) setSteps(Number(item.steps));
         if (item.cfg) setCfgScale(Number(item.cfg));
         if (item.cfgRescale !== undefined) setCfgRescale(Number(item.cfgRescale));
         if (item.sampler) setSampler(item.sampler);
-        if (item.seed !== undefined && item.seed !== null) {
+        if (!silent && item.seed !== undefined && item.seed !== null) {
           setSeedMode('fixed');
           setSeed(item.seed);
         }
@@ -10072,30 +14159,33 @@ window.__ModuleLoader__.load({
           }
           if (rawItem) handleForkToWorkbench(target, true);
 
-          const nextLocks = { ...bridge.bridgeLocks, enabled: true, lockStyle: true, lockAspect: true };
-          bridge.setBridgeLocks(nextLocks);
-          try { localStorage.setItem('dsh_nai5_bridge_locks_v1', JSON.stringify(nextLocks)); } catch (err) { warnSilent('sendChat.locks', err); }
+          bridge.setEphemeralActive(true);
           fetch('/api/novelai/bridge', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              locks: nextLocks,
-              overrides: {
-                stylePrompt: target.stylePrompt || stylePrompt,
-                width: Number(targetW) || 832,
-                height: Number(targetH) || 1216,
-                negativePrompt: target.uc || negativePrompt,
-                seed: targetSeed !== '随机' ? String(targetSeed) : '',
-                characterPrompts: Array.isArray(target.characterPrompts) ? target.characterPrompts : chars.characterPrompts
+              ephemeral: {
+                active: true,
+                remainingUses: 1,
+                ttlMs: 8 * 60 * 1000,
+                locks: {
+                  lockStyle: Boolean(target.stylePrompt || stylePrompt),
+                  lockAspect: true
+                },
+                overrides: {
+                  stylePrompt: target.stylePrompt || stylePrompt,
+                  width: Number(targetW) || 832,
+                  height: Number(targetH) || 1216
+                }
               }
             })
-          }).catch(err => warnSilent('sendChat.bridge', err));
+          }).catch(err => warnSilent('sendChat.ephemeral', err));
 
           const charCoordsInfo = Array.isArray(target.characterPrompts) && target.characterPrompts.length > 0
             ? `\n分框站位：${target.characterPrompts.map((c, idx) => `角色${String.fromCharCode(65 + idx)}(${c.x ?? 0.5},${c.y ?? 0.5}): ${c.prompt || ''}`).join(' | ')}`
             : '';
           const pathLine = imgPath ? `\n底模路径：${imgPath}` : '';
-          chatText = `[NAI5 Studio 续写底模 · 角色: ${target.character || '当前角色'} | Seed: ${targetSeed} | 画幅: ${targetW}×${targetH} (已锁定同画风/同画幅)]${pathLine}\n基底提示词：${cleanPos}${charCoordsInfo}\n👉 请保持上述角色外貌与画风一致，在此画面基础上继续演进下一幕并直接调用 generate_image 出图：`;
+          chatText = `[NAI5 Studio 续写底模 · 角色: ${target.character || '当前角色'} | Seed: ${targetSeed} | 画幅: ${targetW}×${targetH} (原画风与画幅已单次挂载，保持原画风请省略 style/stylePrompt，出图后自动释放；如需更换画风或画幅请直接传新参数)]${pathLine}\n基底提示词：${cleanPos}${charCoordsInfo}\n👉 请保持上述角色外貌与画风一致，在此画面基础上继续演进下一幕并直接调用 generate_image 出图：`;
         }
 
         geo.updateWinMode('minimized');
@@ -10103,10 +14193,17 @@ window.__ModuleLoader__.load({
         lightbox.setPreviewIndex(null);
         lightbox.setPreviewCustomItem(null);
 
-        showToast(dshComposerBridge.injectIntoChat(chatText)
-          ? '💬 已推送至 DSH 对话输入框（已同步画风/画幅硬锁），输入下一幕剧情即可回车生图！'
-          : '💬 续写指令已复制到剪贴板，在对话框 Ctrl+V 粘贴即可继续生图');
-      }, [latestImage, ensureRecordMetadata, seedMode, seed, width, height, positivePrompt, stylePrompt, negativePrompt, chars.characterPrompts, bridge.bridgeLocks, bridge.setBridgeLocks, bridge.setShowOrbHud, handleForkToWorkbench, geo.updateWinMode, lightbox.setPreviewIndex, lightbox.setPreviewCustomItem, showToast]);
+        const injected = dshComposerBridge.injectIntoChat(chatText);
+        if (isCodex || target.codex || target.codexKey) {
+          showToast(injected
+            ? '💬 已推送法典配方至 DSH 对话输入框，可直接回车生成！'
+            : '📋 法典指令已复制到剪贴板，在对话框 Ctrl+V 粘贴即可生成');
+        } else {
+          showToast(injected
+            ? '💬 已填入对话并挂载「单次演进」画风/画幅（本轮出图后自动释放，不影响后续新创作）'
+            : '📋 已复制演进指令并挂载「单次演进」（本轮出图后自动释放）');
+        }
+      }, [latestImage, ensureRecordMetadata, applyCodexToWorkbench, seedMode, seed, width, height, positivePrompt, stylePrompt, bridge.setEphemeralActive, bridge.setShowOrbHud, handleForkToWorkbench, geo.updateWinMode, lightbox.setPreviewIndex, lightbox.setPreviewCustomItem, showToast]);
 
       useEffect(() => {
         if (lightbox.activeItem && !lightbox.activeItem._metaHydrated) {
@@ -10396,7 +14493,7 @@ window.__ModuleLoader__.load({
           });
           if (typeof dataUrl !== 'string') return;
           if (kind === 'precise') {
-            setPreciseReferences(prev => [...prev, { image: dataUrl, name: 'canvas_ref.png', type: 'character&style', strength: 1.0, fidelity: 1.0 }].slice(0, 4));
+            setPreciseReferences(prev => [...prev, { image: dataUrl, name: 'canvas_ref.png', type: 'character&style', strength: 1.0, fidelity: 1.0 }].slice(0, 16));
           } else {
             setVibeReferences(prev => [...prev, { image: dataUrl, name: 'canvas_vibe.png', strength: 0.6, infoExtracted: 1.0 }].slice(0, 6));
           }
@@ -10424,9 +14521,12 @@ window.__ModuleLoader__.load({
       const costInfo = costCount > 1 && costInfoRaw.cost > 0
         ? { ...costInfoRaw, cost: costInfoRaw.cost * costCount, label: `约 ${costInfoRaw.cost * costCount} Anlas (${costCount}张)` }
         : costInfoRaw;
-      const winStyle = geo.isMaximized
-        ? { top: 'calc(var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-height, 36px)) + 8px)', left: '12px', right: '12px', bottom: '12px' }
-        : { left: `${geo.winRect.x}px`, top: `${geo.winRect.y}px`, width: `${geo.winRect.w}px`, height: `${geo.winRect.h}px` };
+      const isMobile = Boolean(geo.isMobileViewport);
+      const winStyle = isMobile
+        ? { top: '0px', left: '0px', right: '0px', bottom: '0px', width: '100vw', height: '100dvh' }
+        : (geo.isMaximized
+            ? { top: 'calc(var(--dsh-frame-chrome-top, var(--dsh-windows-titlebar-height, 36px)) + 8px)', left: '12px', right: '12px', bottom: '12px' }
+            : { left: `${geo.winRect.x}px`, top: `${geo.winRect.y}px`, width: `${geo.winRect.w}px`, height: `${geo.winRect.h}px` });
 
       const isBusyGenerating = isGenerating || bridge.agentGenStatus === 'generating';
       const latestThumbUrl = latestImage ? getImageUrl(latestImage.source_path || latestImage.filePath || '', true) : null;
@@ -10435,7 +14535,7 @@ window.__ModuleLoader__.load({
       return h(React.Fragment, null,
         h('style', null, CSS_STYLES),
 
-        geo.winMode !== 'open' && h(OrbCompanionHud, {
+        geo.winMode !== 'open' && (isMobile || !hostThemeState.enabled || !hostThemeState.hideOrb) && h(OrbCompanionHud, {
           themeClass,
           orbPos: geo.orbPos,
           openOrbHud: bridge.openOrbHud,
@@ -10471,17 +14571,25 @@ window.__ModuleLoader__.load({
           isBusyGenerating,
           dragRef: geo.dragRef,
           balance: accounts.balance,
-          accountInfo: accounts.accountInfo
+          accountInfo: accounts.accountInfo,
+          isMobileViewport: isMobile,
+          material: hostThemeState.material || 'liquid'
         }),
 
         geo.winMode === 'open' && h('div', {
-          className: `nai5-floating-window ${themeClass} ${geo.isMaximized ? 'maximized' : ''} ${peekArt ? 'peek-art' : ''}`,
+          className: `nai5-floating-window ${themeClass} ${geo.isMaximized ? 'maximized' : ''} ${isMobile ? 'is-mobile' : ''} ${peekArt ? 'peek-art' : ''}`,
           'data-bg-intensity': scene.bgIntensity,
+          'data-material': hostThemeState.material || 'liquid',
           style: winStyle
         },
-          h(StudioBackdrop, { bgUrl: scene.activeBgUrl, bgPos: scene.activeBgPos, bgGradient: scene.activeBgGradient }),
+          h(StudioBackdrop, {
+            bgUrl: scene.activeBgUrl,
+            bgPos: scene.activeBgPos,
+            bgGradient: scene.activeBgGradient,
+            showPetals: Boolean(peekArt || (hostThemeState.petals && !isBusyGenerating))
+          }),
 
-          !geo.isMaximized && h(React.Fragment, null,
+          !(isMobile || geo.isMaximized) && h(React.Fragment, null,
             ['e', 'w', 's', 'se', 'sw'].map(dir =>
               h('div', { key: dir, className: `nai5-resize-${dir}`, onMouseDown: (e) => geo.startWindowResize(dir, e) })
             )
@@ -10489,22 +14597,26 @@ window.__ModuleLoader__.load({
 
           h('div', {
             className: 'nai5-win-header',
-            onMouseDown: geo.startWindowDrag,
-            onDoubleClick: () => geo.setIsMaximized(m => !m)
+            onMouseDown: isMobile ? undefined : geo.startWindowDrag,
+            onDoubleClick: isMobile ? undefined : () => geo.setIsMaximized(m => !m)
           },
             h('div', { className: 'nai5-win-brand' },
               h('div', { className: 'nai5-hanko-seal', title: 'NAI5 Studio · Frost & Maple Atelier' }, 'N5'),
               h('span', { className: 'nai5-brand-title' }, 'NAI5 Studio'),
-              h('span', { className: 'nai5-brand-sub' },
-                h(Icon, { name: 'maple', size: 11, style: { marginRight: '3px', verticalAlign: '-1px' } }),
-                '枫霜画室'
-              ),
+              bridge.ephemeralActive && h('span', {
+                className: 'nai5-lock-chip active is-ephemeral',
+                style: { marginLeft: '2px', cursor: 'pointer' },
+                title: '下一轮对话生图将继承此画风与画幅，完成后自动释放；点击立即取消',
+                onMouseDown: e => e.stopPropagation(),
+                onClick: () => bridge.clearEphemeralLock()
+              }, '⏳ 单次演进待命 ×'),
               bridge.bridgeLocks.enabled && h('span', {
                 className: 'nai5-lock-chip active',
-                style: { marginLeft: '4px', cursor: 'pointer' },
+                style: { marginLeft: '2px', cursor: 'pointer' },
                 title: 'DSH 对话硬件锁已开启，点击关闭或前往 参数与协同 标签管理',
+                onMouseDown: e => e.stopPropagation(),
                 onClick: () => bridge.toggleBridgeLock('enabled')
-              }, '🔗 协同锁')
+              }, '🔗 协同锁已开 ×')
             ),
 
             h('div', { className: 'nai5-seg-nav' },
@@ -10520,7 +14632,11 @@ window.__ModuleLoader__.load({
                   setActiveTab('gallery');
                   if (gallery.history.length === 0) gallery.fetchHistoryWithParams({ isReset: true });
                 }
-              }, h(Icon, { name: 'grid', size: 13 }), `典藏画廊 (${gallery.filteredTotal || gallery.totalCount || gallery.history.length})`),
+              },
+                h(Icon, { name: 'grid', size: 13 }),
+                h('span', null, '典藏画廊'),
+                h('span', { className: 'nai5-seg-badge' }, gallery.filteredTotal || gallery.totalCount || gallery.history.length)
+              ),
               h('button', {
                 type: 'button',
                 className: `nai5-seg-btn ${activeTab === 'codex' ? 'active' : ''}`,
@@ -10528,178 +14644,255 @@ window.__ModuleLoader__.load({
               }, h(Icon, { name: 'book', size: 13 }), '词库与法典')
             ),
 
-            h('div', { className: 'nai5-win-actions' },
-              h('div', {
-                ref: sceneMenuRef,
-                className: 'nai5-scene-wrap',
-                onMouseDown: e => e.stopPropagation()
-              },
+            h('div', { className: 'nai5-win-actions', onMouseDown: e => e.stopPropagation() },
+              h('div', { className: 'nai5-header-pill-group' },
+                h(AccountPopover, accounts),
+                h('span', { className: 'nai5-header-divider' }),
                 h('button', {
                   type: 'button',
-                  className: `nai5-btn xs ${sceneMenuOpen ? 'primary' : ''}`,
-                  title: `切换工坊背景画卷 · 当前：《${scene.activeTitle}》`,
-                  onClick: () => setSceneMenuOpen(v => !v)
-                }, h(Icon, { name: 'image', size: 12 }), h('span', null, '景致 ▾')),
-                sceneMenuOpen && h('div', {
-                  className: 'nai5-scene-popover',
-                  onClick: e => e.stopPropagation()
+                  className: 'nai5-btn xs ghost',
+                  title: accounts.accountInfo.endpoint ? `点击刷新账户状态 (${accounts.accountInfo.endpoint})` : '点击刷新账户 Anlas 余额',
+                  onClick: accounts.fetchBalance
                 },
-                  h('div', { className: 'nai5-scene-pop-head' },
-                    h('span', { className: 'nai5-scene-pop-title' },
-                      h(Icon, { name: 'maple', size: 12, style: { color: 'var(--fx-crimson-soft)' } }),
-                      '画卷景致 · 精选收藏'
-                    ),
-                    h('button', {
-                      type: 'button',
-                      className: `nai5-btn xs ${scene.scenePref === 'auto' ? 'primary' : ''}`,
-                      onClick: () => { scene.selectScene('auto'); setSceneMenuOpen(false); }
-                    }, '随明暗自动')
-                  ),
-                  h('div', { className: 'nai5-scene-intensity-row' },
-                    h('span', { className: 'nai5-scene-intensity-label' }, '画卷通透'),
-                    h('div', { className: 'nai-seg-mini' },
-                      [
-                        { id: 'soft', label: '静谧' },
-                        { id: 'balanced', label: '平衡' },
-                        { id: 'vivid', label: '浓映' }
-                      ].map(lv =>
-                        h('button', {
-                          key: lv.id,
-                          type: 'button',
-                          className: `nai-seg-mini-btn ${scene.bgIntensity === lv.id ? 'active' : ''}`,
-                          onClick: () => scene.updateBgIntensity(lv.id)
-                        }, lv.label)
-                      )
-                    )
-                  ),
-                  h('input', {
-                    ref: sceneUploadInputRef,
-                    type: 'file',
-                    accept: 'image/png,image/jpeg,image/webp,image/gif',
-                    style: { display: 'none' },
-                    onChange: (e) => {
-                      const f = e.target.files?.[0];
-                      e.target.value = '';
-                      if (f) scene.uploadBackdropFile(f);
-                    }
-                  }),
-                  h('div', { className: 'nai5-scene-upload-row' },
-                    h('button', {
-                      type: 'button',
-                      className: 'nai5-btn xs',
-                      style: { flex: 1, justifyContent: 'center' },
-                      disabled: scene.uploadingBg,
-                      onClick: () => sceneUploadInputRef.current?.click()
-                    }, h(Icon, { name: 'upload', size: 11 }), scene.uploadingBg ? '上传中...' : (scene.hasUploadedWallpaper ? '更换本地背景图' : '上传本地图片作背景')),
-                    h('span', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)', flex: 'none' } }, '≤15MB')
-                  ),
-                  scene.hasUploadedWallpaper && h('div', { className: 'nai5-scene-custom-bar' },
-                    h('img', {
-                      src: `/api/novelai/wallpaper?v=${scene.wallpaperRev}`,
-                      className: 'nai5-scene-custom-thumb'
-                    }),
-                    h('div', { style: { flex: 1, minWidth: 0 } },
-                      h('div', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--fx-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-                        `本地背景：${scene.uploadedBgLabel || '自定义壁纸'}`
-                      ),
-                      h('div', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)' } }, '持久化保存在本机配置目录')
-                    ),
-                    scene.scenePref !== 'wallpaper' && h('button', {
-                      type: 'button',
-                      className: 'nai5-btn xs primary',
-                      onClick: () => { scene.selectScene('wallpaper'); setSceneMenuOpen(false); }
-                    }, '启用'),
-                    h('button', {
-                      type: 'button',
-                      className: 'nai5-btn xs',
-                      title: '移除本地上传背景图',
-                      onClick: () => scene.clearUploadedBackdrop()
-                    }, '清除')
-                  ),
-                  scene.customBgPath && h('div', { className: 'nai5-scene-custom-bar' },
-                    h('img', {
-                      src: getImageUrl(scene.customBgPath, true),
-                      className: 'nai5-scene-custom-thumb'
-                    }),
-                    h('div', { style: { flex: 1, minWidth: 0 } },
-                      h('div', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--fx-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-                        `自选：${scene.customBgLabel || '典藏画卷'}`
-                      ),
-                      h('div', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)' } }, '从画廊或暗房设为工坊背景')
-                    ),
-                    scene.scenePref !== 'custom' && h('button', {
-                      type: 'button',
-                      className: 'nai5-btn xs primary',
-                      onClick: () => { scene.selectScene('custom'); setSceneMenuOpen(false); }
-                    }, '启用'),
-                    h('button', {
-                      type: 'button',
-                      className: 'nai5-btn xs',
-                      title: '移除自定义画卷',
-                      onClick: () => scene.clearCustomBackdrop()
-                    }, '清除')
-                  ),
-                  h('div', { className: 'nai5-scene-grid' },
-                    STUDIO_SCENES.map(sc => {
-                      const isActive = scene.scenePref === sc.id || (scene.scenePref === 'auto' && scene.activeScene.id === sc.id);
-                      return h('button', {
-                        key: sc.id,
-                        type: 'button',
-                        className: `nai5-scene-card ${isActive ? 'is-active' : ''}`,
-                        onClick: () => { scene.selectScene(sc.id); setSceneMenuOpen(false); }
-                      },
-                        h('div', { className: 'nai5-scene-thumb-wrap' },
-                          h('div', {
-                            className: 'nai5-scene-thumb',
-                            style: {
-                              backgroundImage: sc.gradient,
-                              backgroundPosition: sc.pos,
-                              backgroundSize: 'cover'
-                            }
-                          }),
-                          isActive && h('span', { className: 'nai5-scene-badge' }, scene.scenePref === 'auto' ? '自动' : '当前')
-                        ),
-                        h('div', { className: 'nai5-scene-meta' },
-                          h('strong', null, sc.title),
-                          h('span', null, sc.subtitle)
-                        )
-                      );
-                    })
-                  )
+                  h(Icon, { name: 'zap', size: 12, style: { color: 'var(--fx-gold)' } }),
+                  h('span', null, accounts.loadingBalance
+                    ? '...'
+                    : (accounts.accountInfo.balanceSupported === false
+                      ? (accounts.accountInfo.tier || '中转已连')
+                      : (accounts.balance !== null ? `${accounts.balance}` : 'Anlas')))
                 )
               ),
-              h('button', {
-                type: 'button',
-                className: `nai5-btn xs ${peekArt ? 'primary' : ''}`,
-                title: '透视隐藏工作区界面，全身欣赏工坊精选景致画卷（支持 ◀ ▶ 切景 · 点击画布随时返回）',
-                onClick: () => setPeekArt(p => !p)
-              }, h(Icon, { name: 'eye', size: 12 }), h('span', null, peekArt ? '退出赏画' : '赏画')),
-              h('button', {
-                type: 'button',
-                className: 'nai5-btn xs',
-                title: `当前色调模式: ${themePref === 'auto' ? '跟随系统' : themePref === 'light' ? '霜晓浅色' : '玄月深色'}（点击切换）`,
-                onClick: cycleThemePref
-              },
-                h(Icon, { name: isLightTheme ? 'sun' : 'moon', size: 12 }),
-                h('span', null, themePref === 'auto' ? '随系统' : (isLightTheme ? '霜晓' : '玄月'))
+              h('div', { className: 'nai5-header-pill-group' },
+                h('div', {
+                  ref: sceneMenuRef,
+                  className: 'nai5-scene-wrap'
+                },
+                  h('button', {
+                    type: 'button',
+                    className: `nai5-btn xs ghost ${sceneMenuOpen ? 'primary' : ''}`,
+                    title: `切换工坊背景画卷 · 当前：《${scene.activeTitle}》`,
+                    onClick: () => setSceneMenuOpen(v => !v)
+                  }, h(Icon, { name: 'image', size: 12 }), h('span', null, '景致 ▾')),
+                  sceneMenuOpen && h('div', {
+                    className: 'nai5-scene-popover',
+                    onClick: e => e.stopPropagation()
+                  },
+                    h('div', { className: 'nai5-scene-pop-head' },
+                      h('span', { className: 'nai5-scene-pop-title' },
+                        h(Icon, { name: 'maple', size: 12, style: { color: 'var(--fx-crimson-soft)' } }),
+                        '画卷景致 · 精选收藏'
+                      ),
+                      h('button', {
+                        type: 'button',
+                        className: `nai5-btn xs ${scene.scenePref === 'auto' ? 'primary' : ''}`,
+                        onClick: () => { scene.selectScene('auto'); setSceneMenuOpen(false); }
+                      }, '随明暗自动')
+                    ),
+                    h('div', { className: 'nai5-scene-intensity-row' },
+                      h('span', { className: 'nai5-scene-intensity-label' }, 'DSH 界面'),
+                      h('div', { className: 'nai-seg-mini' },
+                        h('button', {
+                          type: 'button',
+                          className: `nai-seg-mini-btn ${hostThemeState.enabled ? 'active' : ''}`,
+                          onClick: () => {
+                            const next = !hostThemeState.enabled;
+                            studioHostTheme.update({ enabled: next });
+                            showToast(next ? '已开启 DSH 全局枫霜皮肤' : '已切换回 DSH 原生外观');
+                          }
+                        }, hostThemeState.enabled ? '全局皮肤:开' : '全局皮肤:关'),
+                        h('button', {
+                          type: 'button',
+                          className: `nai-seg-mini-btn ${hostThemeState.petals ? 'active' : ''}`,
+                          disabled: !hostThemeState.enabled,
+                          onClick: () => studioHostTheme.update({ petals: !hostThemeState.petals })
+                        }, '枫雪'),
+                        h('button', {
+                          type: 'button',
+                          className: `nai-seg-mini-btn ${hostThemeState.gauze ? 'active' : ''}`,
+                          disabled: !hostThemeState.enabled,
+                          onClick: () => studioHostTheme.update({ gauze: !hostThemeState.gauze })
+                        }, '菱纱'),
+                        h('button', {
+                          type: 'button',
+                          className: `nai-seg-mini-btn ${!hostThemeState.hideOrb ? 'active' : ''}`,
+                          disabled: !hostThemeState.enabled,
+                          title: '是否在桌面保留右下角悬浮球（关闭时由侧栏与顶栏进入画室）',
+                          onClick: () => studioHostTheme.update({ hideOrb: !hostThemeState.hideOrb })
+                        }, '悬浮球')
+                      )
+                    ),
+                    hostThemeState.enabled && h('div', { className: 'nai5-scene-intensity-row' },
+                      h('span', { className: 'nai5-scene-intensity-label' }, '玻璃材质'),
+                      h('div', { className: 'nai-seg-mini' },
+                        [
+                          { id: 'liquid', label: '液态玻璃' },
+                          { id: 'frosted', label: '柔雾磨砂' }
+                        ].map(mt =>
+                          h('button', {
+                            key: mt.id,
+                            type: 'button',
+                            className: `nai-seg-mini-btn ${(hostThemeState.material || 'liquid') === mt.id ? 'active' : ''}`,
+                            onClick: () => {
+                              studioHostTheme.update({ material: mt.id });
+                              showToast(`已切换玻璃材质：${mt.label}`);
+                            }
+                          }, mt.label)
+                        )
+                      )
+                    ),
+                    hostThemeState.enabled && h('div', { className: 'nai5-scene-intensity-row' },
+                      h('span', { className: 'nai5-scene-intensity-label' }, '空间布局'),
+                      h('div', { className: 'nai-seg-mini' },
+                        [
+                          { id: 'atelier', label: '御阁' },
+                          { id: 'zen', label: '禅意' },
+                          { id: 'classic', label: '紧致' }
+                        ].map(ly =>
+                          h('button', {
+                            key: ly.id,
+                            type: 'button',
+                            className: `nai-seg-mini-btn ${hostThemeState.layoutMode === ly.id ? 'active' : ''}`,
+                            onClick: () => {
+                              studioHostTheme.update({ layoutMode: ly.id });
+                              showToast(`已切换 DSH 布局：${ly.label}`);
+                            }
+                          }, ly.label)
+                        )
+                      )
+                    ),
+                    h('div', { className: 'nai5-scene-intensity-row' },
+                      h('span', { className: 'nai5-scene-intensity-label' }, '画卷通透'),
+                      h('div', { className: 'nai-seg-mini' },
+                        [
+                          { id: 'soft', label: '静谧' },
+                          { id: 'balanced', label: '平衡' },
+                          { id: 'vivid', label: '浓映' }
+                        ].map(lv =>
+                          h('button', {
+                            key: lv.id,
+                            type: 'button',
+                            className: `nai-seg-mini-btn ${scene.bgIntensity === lv.id ? 'active' : ''}`,
+                            onClick: () => scene.updateBgIntensity(lv.id)
+                          }, lv.label)
+                        )
+                      )
+                    ),
+                    h('input', {
+                      ref: sceneUploadInputRef,
+                      type: 'file',
+                      accept: 'image/png,image/jpeg,image/webp,image/gif',
+                      style: { display: 'none' },
+                      onChange: (e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (f) scene.uploadBackdropFile(f);
+                      }
+                    }),
+                    h('div', { className: 'nai5-scene-upload-row' },
+                      h('button', {
+                        type: 'button',
+                        className: 'nai5-btn xs',
+                        style: { flex: 1, justifyContent: 'center' },
+                        disabled: scene.uploadingBg,
+                        onClick: () => sceneUploadInputRef.current?.click()
+                      }, h(Icon, { name: 'upload', size: 11 }), scene.uploadingBg ? '上传中...' : (scene.hasUploadedWallpaper ? '更换本地背景图' : '上传本地图片作背景')),
+                      h('span', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)', flex: 'none' } }, '≤15MB')
+                    ),
+                    scene.hasUploadedWallpaper && h('div', { className: 'nai5-scene-custom-bar' },
+                      h('img', {
+                        src: `/api/novelai/wallpaper?v=${scene.wallpaperRev}`,
+                        className: 'nai5-scene-custom-thumb'
+                      }),
+                      h('div', { style: { flex: 1, minWidth: 0 } },
+                        h('div', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--fx-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+                          `本地背景：${scene.uploadedBgLabel || '自定义壁纸'}`
+                        ),
+                        h('div', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)' } }, '持久化保存在本机配置目录')
+                      ),
+                      scene.scenePref !== 'wallpaper' && h('button', {
+                        type: 'button',
+                        className: 'nai5-btn xs primary',
+                        onClick: () => { scene.selectScene('wallpaper'); setSceneMenuOpen(false); }
+                      }, '启用'),
+                      h('button', {
+                        type: 'button',
+                        className: 'nai5-btn xs',
+                        title: '移除本地上传背景图',
+                        onClick: () => scene.clearUploadedBackdrop()
+                      }, '清除')
+                    ),
+                    scene.customBgPath && h('div', { className: 'nai5-scene-custom-bar' },
+                      h('img', {
+                        src: getImageUrl(scene.customBgPath, true),
+                        className: 'nai5-scene-custom-thumb'
+                      }),
+                      h('div', { style: { flex: 1, minWidth: 0 } },
+                        h('div', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--fx-text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+                          `自选：${scene.customBgLabel || '典藏画卷'}`
+                        ),
+                        h('div', { style: { fontSize: '9.5px', color: 'var(--fx-text-muted)' } }, '从画廊或暗房设为工坊背景')
+                      ),
+                      scene.scenePref !== 'custom' && h('button', {
+                        type: 'button',
+                        className: 'nai5-btn xs primary',
+                        onClick: () => { scene.selectScene('custom'); setSceneMenuOpen(false); }
+                      }, '启用'),
+                      h('button', {
+                        type: 'button',
+                        className: 'nai5-btn xs',
+                        title: '移除自定义画卷',
+                        onClick: () => scene.clearCustomBackdrop()
+                      }, '清除')
+                    ),
+                    h('div', { className: 'nai5-scene-grid' },
+                      STUDIO_SCENES.map(sc => {
+                        const isActive = scene.scenePref === sc.id || (scene.scenePref === 'auto' && scene.activeScene.id === sc.id);
+                        return h('button', {
+                          key: sc.id,
+                          type: 'button',
+                          className: `nai5-scene-card ${isActive ? 'is-active' : ''}`,
+                          onClick: () => { scene.selectScene(sc.id); setSceneMenuOpen(false); }
+                        },
+                          h('div', { className: 'nai5-scene-thumb-wrap' },
+                            h('div', {
+                              className: 'nai5-scene-thumb',
+                              style: {
+                                backgroundImage: sc.gradient,
+                                backgroundPosition: sc.pos,
+                                backgroundSize: 'cover'
+                              }
+                            }),
+                            isActive && h('span', { className: 'nai5-scene-badge' }, scene.scenePref === 'auto' ? '自动' : '当前')
+                          ),
+                          h('div', { className: 'nai5-scene-meta' },
+                            h('strong', null, sc.title),
+                            h('span', null, sc.subtitle)
+                          )
+                        );
+                      })
+                    )
+                  )
+                ),
+                !isMobile && h('span', { className: 'nai5-header-divider' }),
+                !isMobile && h('button', {
+                  type: 'button',
+                  className: `nai5-btn xs ghost nai5-header-icon-btn ${peekArt ? 'primary' : ''}`,
+                  title: '透视隐藏工作区界面，全身欣赏工坊精选景致画卷（支持 ◀ ▶ 切景 · 点击画布随时返回）',
+                  onClick: () => setPeekArt(p => !p)
+                }, h(Icon, { name: 'eye', size: 13 })),
+                h('span', { className: 'nai5-header-divider' }),
+                h('button', {
+                  type: 'button',
+                  className: 'nai5-btn xs ghost nai5-header-icon-btn',
+                  title: `当前色调模式: ${themePref === 'auto' ? '跟随系统' : themePref === 'light' ? '霜晓浅色' : '玄月深色'}（点击切换）`,
+                  onClick: cycleThemePref
+                }, h(Icon, { name: isLightTheme ? 'sun' : 'moon', size: 13 }))
               ),
-              h(AccountPopover, accounts),
-              h('button', {
-                type: 'button',
-                className: 'nai5-btn xs',
-                title: accounts.accountInfo.endpoint ? `点击刷新账户状态 (${accounts.accountInfo.endpoint})` : '点击刷新账户 Anlas 余额',
-                onClick: accounts.fetchBalance
-              },
-                h(Icon, { name: 'zap', size: 12, style: { color: 'var(--fx-gold)' } }),
-                h('span', null, accounts.loadingBalance
-                  ? '...'
-                  : (accounts.accountInfo.balanceSupported === false
-                    ? (accounts.accountInfo.tier || '中转已连')
-                    : (accounts.balance !== null ? `${accounts.balance} Anlas` : 'Anlas')))
-              ),
-              h('button', { type: 'button', className: 'nai5-win-ctrl', title: '收起为悬浮球 (Alt+N)', onClick: () => geo.updateWinMode('minimized') }, h(Icon, { name: 'minus', size: 14 })),
-              h('button', { type: 'button', className: 'nai5-win-ctrl', title: geo.isMaximized ? '还原窗口尺寸' : '最大化窗口', onClick: () => geo.setIsMaximized(m => !m) }, h(Icon, { name: geo.isMaximized ? 'minimize' : 'maximize', size: 13 })),
-              h('button', { type: 'button', className: 'nai5-win-ctrl danger', title: '最小化收起窗口', onClick: () => geo.updateWinMode('minimized') }, h(Icon, { name: 'close', size: 14 }))
+              h('div', { className: 'nai5-win-ctrls-group' },
+                !isMobile && h('button', { type: 'button', className: 'nai5-win-ctrl', title: '收起为悬浮球 (Alt+N)', onClick: () => geo.updateWinMode('minimized') }, h(Icon, { name: 'minus', size: 14 })),
+                !isMobile && h('button', { type: 'button', className: 'nai5-win-ctrl', title: geo.isMaximized ? '还原窗口尺寸' : '最大化窗口', onClick: () => geo.setIsMaximized(m => !m) }, h(Icon, { name: geo.isMaximized ? 'minimize' : 'maximize', size: 13 })),
+                h('button', { type: 'button', className: 'nai5-win-ctrl danger', title: isMobile ? '返回对话' : '最小化收起窗口', 'aria-label': isMobile ? '返回对话' : '最小化收起窗口', onClick: () => geo.updateWinMode('minimized') }, h(Icon, { name: 'close', size: 14 }))
+              )
             )
           ),
 
@@ -10708,6 +14901,8 @@ window.__ModuleLoader__.load({
             ...chars,
             bridgeLocks: bridge.bridgeLocks,
             toggleBridgeLock: bridge.toggleBridgeLock,
+            ephemeralActive: bridge.ephemeralActive,
+            clearEphemeralLock: bridge.clearEphemeralLock,
             autoMirrorAgent: bridge.autoMirrorAgent,
             setAutoMirrorAgent: bridge.setAutoMirrorAgent,
             sendToChatComposer,
@@ -10716,7 +14911,7 @@ window.__ModuleLoader__.load({
             onOpenAccountSetup: accounts.openConfigureAccount,
             studioConfig,
             width, height, setWidth, setHeight,
-            aspectRatio, pixelTier, setPixelTier,
+            aspectRatio, setAspectRatio, pixelTier, setPixelTier,
             handleTierChange, handleRatioChange,
             seedMode, setSeedMode, seed, setSeed,
             steps, setSteps, cfgScale, setCfgScale,
@@ -10762,6 +14957,7 @@ window.__ModuleLoader__.load({
             setPreviewCustomItem: lightbox.setPreviewCustomItem,
             resetZoom: lightbox.resetZoom,
             history: gallery.history,
+            isMobileViewport: isMobile,
             costInfo, isGenerating, handleGenerate, showToast
           }),
 
@@ -10838,6 +15034,7 @@ window.__ModuleLoader__.load({
 
         lightbox.activeItem && h(LightboxOverlay, {
           ...lightbox,
+          isMobileViewport: isMobile,
           displayedRecords: gallery.history,
           handleDragStart,
           sendToChatComposer,
@@ -10849,6 +15046,7 @@ window.__ModuleLoader__.load({
           onSendToImg2Img: handleSendToImg2Img,
           onSendToInpaint: handleSendToInpaint,
           copyFullParams,
+          copyToClipboard,
           copyImageToClipboard,
           handleRevealInExplorer,
           handleDeleteImage
@@ -10891,11 +15089,12 @@ window.__ModuleLoader__.load({
       }, [instanceId]);
 
       if (!isPrimary) return null;
-      return renderPortal(h(NovelAiFloatingStudio, { CSS_STYLES }));
+      return renderPortal(h(React.Fragment, null, h(StudioHostBackdrop), h(NovelAiFloatingStudio, { CSS_STYLES })));
     }
 
     function NovelAiSidebarBody({ CSS_STYLES }) {
       const isLight = detectHostIsLight();
+      const hostState = useStudioHostState();
       return h('div', {
         className: `nai5-sidebar-launchpad ${isLight ? 'nai5-theme-light' : 'nai5-theme-dark'}`,
         style: {
@@ -10937,7 +15136,13 @@ window.__ModuleLoader__.load({
               className: 'nai5-btn',
               style: { padding: '8px', justifyContent: 'center' },
               onClick: () => studioBus.emit({ type: 'CENTER' })
-            }, h(Icon, { name: 'maximize', size: 13 }), '居中重置悬浮窗位置')
+            }, h(Icon, { name: 'maximize', size: 13 }), '居中重置悬浮窗位置'),
+            h('button', {
+              type: 'button',
+              className: `nai5-btn ${hostState.enabled ? 'primary' : ''}`,
+              style: { padding: '8px', justifyContent: 'center' },
+              onClick: () => studioHostTheme.update({ enabled: !hostState.enabled })
+            }, h(Icon, { name: 'layers', size: 13 }), hostState.enabled ? 'DSH 全局界面改造：已开启' : 'DSH 全局界面改造：已关闭')
           )
         )
       );
@@ -10966,6 +15171,11 @@ window.__ModuleLoader__.load({
           if (typeof ctx.inject === 'function') {
             ctx.inject(['slots'], (uiCtx) => {
               try {
+                const cleanupBrandSlots = studioHostTheme.bindSlots(uiCtx.slots);
+                if (typeof uiCtx.effect === 'function') {
+                  uiCtx.effect(() => cleanupBrandSlots, 'nai5:studio-brand-slots');
+                }
+
                 uiCtx.slots.inject('shell.overlay', () => uiCtx.slots.register({
                   name: 'shell.overlay',
                   id: 'nai5-floating-studio-host',
@@ -10977,10 +15187,40 @@ window.__ModuleLoader__.load({
                   id: 'nai5-composer-dock',
                   order: 5
                 }, (slotProps) => h(InvisibleFloatingMount, { ...slotProps, CSS_STYLES })));
+
+                const additiveSlots = [
+                  ['sidebar.footer.action', { name: 'sidebar.footer.action', id: 'nai5-sidebar-footer-dock', order: 10 }, StudioSidebarFooterDock],
+                  ['conversation.hero.frame', { name: 'conversation.hero.frame', id: 'nai5-studio-hero-frame' }, StudioHeroFrame],
+                  ['conversation.session.header.actions', { name: 'conversation.session.header.actions', id: 'nai5-header-command-capsule', order: 40 }, StudioHeaderCommandCapsule],
+                  ['settings.general.item', { name: 'settings.general.item', id: 'nai5-studio-host-theme', order: 12 }, StudioHostThemeSettingsCard]
+                ];
+
+                for (const [slotName, spec, Comp] of additiveSlots) {
+                  try {
+                    uiCtx.slots.inject(slotName, () => uiCtx.slots.register(spec, (slotProps) => h(Comp, slotProps)));
+                  } catch (slotErr) {
+                    console.warn(`[NAI5] ${slotName} mount skipped:`, slotErr);
+                  }
+                }
               } catch (e) {
                 console.warn('[NAI5] slots mount error:', e);
               }
             });
+
+            try {
+              ctx.inject(['theme'], (themeCtx) => {
+                try {
+                  const cleanup = studioHostTheme.bindThemeService(themeCtx?.theme, themeCtx);
+                  if (typeof themeCtx.effect === 'function') {
+                    themeCtx.effect(() => cleanup, 'nai5:studio-host-theme');
+                  }
+                } catch (e) {
+                  console.warn('[NAI5] host theme mount error:', e);
+                }
+              });
+            } catch (e) {
+              warnSilent('entry.bindThemeService', e);
+            }
 
             ctx.inject(['sidebarRightTabs', 'slots'], (uiCtx) => {
               try {
